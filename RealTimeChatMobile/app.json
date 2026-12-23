@@ -1,0 +1,12 @@
+{
+  "name": "RealTimeChatMobile",
+  "displayName": "RealTimeChat",
+  "expo": {
+    "name": "RealTimeChat",
+    "slug": "realtimechat-mobile",
+    "version": "1.0.0",
+    "android": {
+      "package": "com.realtimechat.mobile"
+    }
+  }
+}
