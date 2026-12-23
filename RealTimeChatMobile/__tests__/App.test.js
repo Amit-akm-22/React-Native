@@ -13,6 +13,7 @@ import {
   DEFAULT_HOST,
   isProductionHostConfigured,
   LOCAL_DEV_HOST,
+  PRODUCTION_HOST,
 } from '../src/utils/constants';
 import api, {
   extractErrorMessage,
@@ -152,8 +153,38 @@ test('conversation suggestions list contains all 5 items from reference design',
 test('production API, cookie extraction, and error messaging safeguards hold', () => {
   expect(LOCAL_DEV_HOST).toContain(':5001');
   expect(DEFAULT_HOST).toBe(LOCAL_DEV_HOST);
-  expect(isProductionHostConfigured()).toBe(false);
+  expect(PRODUCTION_HOST).toBe('https://pulsechat-backend-ympl.onrender.com');
+  expect(isProductionHostConfigured()).toBe(true);
   expect(api.defaults.withCredentials).toBe(false);
+
+  const prevDev = global.__DEV__;
+  try {
+    global.__DEV__ = false;
+    jest.isolateModules(() => {
+      const prodConstants = require('../src/utils/constants');
+      const prodApiModule = require('../src/services/api');
+      expect(prodConstants.DEFAULT_HOST).toBe(
+        'https://pulsechat-backend-ympl.onrender.com'
+      );
+      expect(prodConstants.API_URL).toBe(
+        'https://pulsechat-backend-ympl.onrender.com/api'
+      );
+      expect(prodConstants.SOCKET_URL).toBe(
+        'https://pulsechat-backend-ympl.onrender.com'
+      );
+      expect(prodConstants.DEFAULT_HOST).not.toMatch(/127\.0\.0\.1|localhost|10\.0\.2\.2/);
+      expect(prodApiModule.default.defaults.baseURL).toBe(
+        'https://pulsechat-backend-ympl.onrender.com/api'
+      );
+      expect(prodApiModule.default.defaults.withCredentials).toBe(false);
+      // Production builds must never accept runtime server overrides back to localhost
+      expect(prodApiModule.updateApiHost('http://127.0.0.1:5001')).toBe(
+        'https://pulsechat-backend-ympl.onrender.com'
+      );
+    });
+  } finally {
+    global.__DEV__ = prevDev;
+  }
 
   const token = extractRefreshCookie({
     'set-cookie': [

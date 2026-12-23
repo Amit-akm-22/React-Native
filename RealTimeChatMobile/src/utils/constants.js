@@ -4,9 +4,8 @@ import { Platform } from 'react-native';
 export const LOCAL_DEV_HOST =
   Platform.OS === 'android' ? 'http://127.0.0.1:5001' : 'http://localhost:5001';
 
-// Set this to your deployed Render HTTPS URL before building a public release APK.
-// Example: 'https://your-backend.onrender.com'
-export const PRODUCTION_HOST = '';
+// Deployed Render HTTPS URL used automatically by production release builds (__DEV__ === false).
+export const PRODUCTION_HOST = 'https://pulsechat-backend-ympl.onrender.com';
 
 // Optional: set your deployed Vercel web origin if restricting backend CLIENT_URL strictly to Vercel only.
 // Example: 'https://your-web-app.vercel.app'

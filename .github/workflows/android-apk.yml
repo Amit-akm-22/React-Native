@@ -9,7 +9,7 @@ on:
       - '.github/workflows/android-apk.yml'
 
 jobs:
-  build-android-apk:
+  verify-and-debug-apk:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -38,8 +38,22 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
-      - name: Run unit tests
+      - name: Run mobile unit tests
         run: npm test
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Verify standalone Android release JS bundle
+        run: |
+          mkdir -p /tmp/rn-release-bundle
+          npx react-native bundle \
+            --platform android \
+            --dev false \
+            --entry-file index.js \
+            --bundle-output /tmp/rn-release-bundle/index.android.bundle \
+            --assets-dest /tmp/rn-release-bundle
+          test -s /tmp/rn-release-bundle/index.android.bundle
 
       - name: Build Debug APK
         run: |
@@ -52,16 +66,64 @@ jobs:
         with:
           name: RealTimeChat-debug-apk
           path: RealTimeChatMobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
 
-      - name: Decode Release Keystore (when configured)
-        if: ${{ secrets.MYAPP_UPLOAD_KEYSTORE_BASE64 != '' }}
+  build-release-apk:
+    needs: verify-and-debug-apk
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: RealTimeChatMobile
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate release signing secrets
+        env:
+          MYAPP_UPLOAD_KEYSTORE_BASE64: ${{ secrets.MYAPP_UPLOAD_KEYSTORE_BASE64 }}
+          MYAPP_UPLOAD_STORE_PASSWORD: ${{ secrets.MYAPP_UPLOAD_STORE_PASSWORD }}
+          MYAPP_UPLOAD_KEY_ALIAS: ${{ secrets.MYAPP_UPLOAD_KEY_ALIAS }}
+          MYAPP_UPLOAD_KEY_PASSWORD: ${{ secrets.MYAPP_UPLOAD_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -z "$MYAPP_UPLOAD_KEYSTORE_BASE64" ] && missing="$missing MYAPP_UPLOAD_KEYSTORE_BASE64"
+          [ -z "$MYAPP_UPLOAD_STORE_PASSWORD" ] && missing="$missing MYAPP_UPLOAD_STORE_PASSWORD"
+          [ -z "$MYAPP_UPLOAD_KEY_ALIAS" ] && missing="$missing MYAPP_UPLOAD_KEY_ALIAS"
+          [ -z "$MYAPP_UPLOAD_KEY_PASSWORD" ] && missing="$missing MYAPP_UPLOAD_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing required GitHub release signing secret(s):$missing"
+            echo "Add all four repository secrets in GitHub Settings -> Secrets and variables -> Actions before building a signed Release APK."
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: RealTimeChatMobile/package-lock.json
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Decode release upload keystore
         env:
           KEYSTORE_B64: ${{ secrets.MYAPP_UPLOAD_KEYSTORE_BASE64 }}
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > android/app/release-upload.keystore
+          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > android/app/release-upload.keystore
+          test -s android/app/release-upload.keystore
 
-      - name: Build Signed Release APK (when release secrets are configured)
-        if: ${{ secrets.MYAPP_UPLOAD_KEYSTORE_BASE64 != '' }}
+      - name: Build Signed Release APK
         env:
           MYAPP_UPLOAD_STORE_FILE: release-upload.keystore
           MYAPP_UPLOAD_STORE_PASSWORD: ${{ secrets.MYAPP_UPLOAD_STORE_PASSWORD }}
@@ -69,11 +131,21 @@ jobs:
           MYAPP_UPLOAD_KEY_PASSWORD: ${{ secrets.MYAPP_UPLOAD_KEY_PASSWORD }}
         run: |
           cd android
+          chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
+      - name: Verify embedded assets/index.android.bundle in Release APK
+        run: |
+          test -s android/app/build/outputs/apk/release/app-release.apk
+          jar tf android/app/build/outputs/apk/release/app-release.apk | grep -q '^assets/index\.android\.bundle$'
+
+      - name: Clean up decoded keystore
+        if: always()
+        run: rm -f android/app/release-upload.keystore
+
       - name: Upload Signed Release APK
-        if: ${{ secrets.MYAPP_UPLOAD_KEYSTORE_BASE64 != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: RealTimeChat-release-apk
           path: RealTimeChatMobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
