@@ -3,8 +3,8 @@ export function validateLoginForm({ identifier, password }) {
   if (!identifier || !identifier.trim()) {
     errors.identifier = 'Please enter your email or username.';
   }
-  if (!password || password.length < 6) {
-    errors.password = 'Password must be at least 6 characters.';
+  if (!password || password.length < 1) {
+    errors.password = 'Password is required.';
   }
   return errors;
 }
@@ -28,8 +28,8 @@ export function validateRegisterForm({
   if (!/^\S+@\S+\.\S+$/.test((email || '').trim())) {
     errors.email = 'Please enter a valid email address.';
   }
-  if (!password || password.length < 6) {
-    errors.password = 'Password must be at least 6 characters.';
+  if (!password || password.length < 8) {
+    errors.password = 'Password must be at least 8 characters.';
   }
   if (password !== confirmPassword) {
     errors.confirmPassword = 'Passwords do not match.';

@@ -25,7 +25,6 @@ import { useSocket } from '../../hooks/useSocket';
 import { useTheme } from '../../hooks/useTheme';
 import { extractErrorMessage } from '../../services/api';
 import { toggleConversationFavourite } from '../../services/chatService';
-import { blockUser, reportUser } from '../../services/userService';
 
 export default function ConversationScreen({ route, navigation }) {
   const { conversationId, initialConversation = null } = route.params || {};
@@ -50,7 +49,6 @@ export default function ConversationScreen({ route, navigation }) {
     notifyTyping,
     acceptRequest,
     deleteRequest,
-    claimBonus,
   } = useChat(conversationId, initialConversation);
 
   const [draftText, setDraftText] = useState('');
@@ -149,24 +147,8 @@ export default function ConversationScreen({ route, navigation }) {
     if (!other?.id) return;
     setMenuVisible(false);
     Alert.alert(
-      'Block User',
-      `Block @${other.username}? They will no longer be able to message you.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Block',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await blockUser(other.id);
-              Alert.alert('Blocked', `@${other.username} has been blocked.`);
-              navigation.goBack();
-            } catch (err) {
-              Alert.alert('Error', extractErrorMessage(err));
-            }
-          },
-        },
-      ]
+      'Block Unavailable',
+      `User blocking is not exposed by the connected backend for @${other.username}.`
     );
   };
 
@@ -174,34 +156,16 @@ export default function ConversationScreen({ route, navigation }) {
     if (!other?.id) return;
     setMenuVisible(false);
     Alert.alert(
-      'Report User',
-      `Report @${other.username} for inappropriate behavior or spam?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Report',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await reportUser(other.id, {
-                conversationId,
-                reason: 'Reported from mobile chat menu',
-              });
-              Alert.alert('Submitted', 'Thank you. Your report has been recorded.');
-            } catch (err) {
-              Alert.alert('Error', extractErrorMessage(err));
-            }
-          },
-        },
-      ]
+      'Report Unavailable',
+      `User reporting is not exposed by the connected backend for @${other.username}.`
     );
   };
 
   const handleClaimBonus = async () => {
-    const res = await claimBonus();
-    if (res?.message) {
-      Alert.alert('Success', res.message);
-    }
+    Alert.alert(
+      'Informational Bonus Tracker',
+      'Reward claiming is not enabled on this backend server.'
+    );
   };
 
   const renderTopContent = () => (

@@ -61,24 +61,21 @@ jest.mock('react-native-svg', () => {
 
 jest.mock('../src/services/userService', () => ({
   fetchDashboardStats: jest.fn().mockResolvedValue({
-    totalUsers: 10240,
-    joinedTodayCount: 170,
+    totalUsers: 12,
+    joinedTodayCount: 10,
     unreadMessagesCount: 1,
     yourChatsCount: 2,
     referralCount: 0,
-    referralChatsCount: 0,
-    referralCode: 'DEMO1234',
-    referralLink: 'https://realtimechat.app/invite?ref=DEMO1234',
+    referralAvailable: false,
     resetsAt: '12:00 AM',
   }),
   fetchUsers: jest.fn().mockResolvedValue({ users: [] }),
   searchUsers: jest.fn().mockResolvedValue([]),
-  fetchReferrals: jest.fn().mockResolvedValue({ referrals: [], count: 0 }),
-  blockUser: jest.fn().mockResolvedValue({ success: true }),
-  reportUser: jest.fn().mockResolvedValue({ success: true }),
 }));
 
 jest.mock('../src/services/chatService', () => ({
+  normalizeMessage: jest.fn((m) => m),
+  normalizeConversation: jest.fn((c) => c),
   fetchConversations: jest.fn().mockResolvedValue([
     {
       id: 'c1',
@@ -134,14 +131,13 @@ jest.mock('../src/services/chatService', () => ({
   }),
   fetchConversationMessages: jest.fn().mockResolvedValue({
     messages: [],
-    pagination: { hasMore: false },
+    nextCursor: null,
+    hasMore: false,
   }),
-  markConversationAsRead: jest.fn().mockResolvedValue({ success: true }),
+  markConversationAsRead: jest.fn().mockResolvedValue({ unreadCount: 0 }),
   toggleConversationFavourite: jest.fn().mockResolvedValue({ isFavourite: true }),
   createOrGetDirectConversation: jest.fn(),
-  getOrCreateSupportConversation: jest.fn(),
   sendMessageRest: jest.fn(),
-  claimConversationReward: jest.fn(),
 }));
 
 const mockThemeValue = {

@@ -8,7 +8,16 @@ import {
   formatCommunityCount,
 } from '../src/utils/formatDate';
 import { validateLoginForm, validateRegisterForm } from '../src/utils/validators';
-import { CONVERSATION_SUGGESTIONS } from '../src/utils/constants';
+import {
+  CONVERSATION_SUGGESTIONS,
+  DEFAULT_HOST,
+  isProductionHostConfigured,
+  LOCAL_DEV_HOST,
+} from '../src/utils/constants';
+import api, {
+  extractErrorMessage,
+  extractRefreshCookie,
+} from '../src/services/api';
 
 jest.setTimeout(20000);
 
@@ -113,9 +122,9 @@ test('formatters format dates, currency, and community count properly', () => {
 });
 
 test('validators validate login and registration forms properly', () => {
-  expect(validateLoginForm({ identifier: '', password: '123' })).toEqual({
+  expect(validateLoginForm({ identifier: '', password: '' })).toEqual({
     identifier: 'Please enter your email or username.',
-    password: 'Password must be at least 6 characters.',
+    password: 'Password is required.',
   });
   expect(
     validateLoginForm({ identifier: 'punitrubng', password: 'Password123!' })
@@ -138,4 +147,27 @@ test('validators validate login and registration forms properly', () => {
 test('conversation suggestions list contains all 5 items from reference design', () => {
   expect(CONVERSATION_SUGGESTIONS).toHaveLength(5);
   expect(CONVERSATION_SUGGESTIONS[4].fullWidth).toBe(true);
+});
+
+test('production API, cookie extraction, and error messaging safeguards hold', () => {
+  expect(LOCAL_DEV_HOST).toContain(':5001');
+  expect(DEFAULT_HOST).toBe(LOCAL_DEV_HOST);
+  expect(isProductionHostConfigured()).toBe(false);
+  expect(api.defaults.withCredentials).toBe(false);
+
+  const token = extractRefreshCookie({
+    'set-cookie': [
+      'pulsechat_refresh_token=abc.def.ghi; Path=/api/auth; HttpOnly; Secure; SameSite=None',
+    ],
+  });
+  expect(token).toBe('abc.def.ghi');
+  expect(
+    extractRefreshCookie({
+      'Set-Cookie': 'pulsechat_refresh_token=xyz123; Path=/api/auth; HttpOnly',
+    })
+  ).toBe('xyz123');
+
+  const netMsg = extractErrorMessage({ message: 'Network Error' });
+  expect(netMsg).not.toContain('ADB');
+  expect(netMsg).toContain('internet connection');
 });

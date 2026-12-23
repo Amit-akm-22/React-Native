@@ -42,13 +42,13 @@ Download the generated `.apk` from the EAS build link when complete.
    ```powershell
    & "$env:ANDROID_HOME\platform-tools\adb.exe" install -r path\to\app-debug.apk
    ```
-4. Start the backend (`../backend`) and forward port `5000` (plus `8081` if running debug Metro) over USB:
+4. Start the PulseChat backend (`../Real-Time Chat Website/backend`) and forward port `5001` (plus `8081` for Metro) over USB:
    ```powershell
-   & "$env:ANDROID_HOME\platform-tools\adb.exe" reverse tcp:5000 tcp:5000
+   & "$env:ANDROID_HOME\platform-tools\adb.exe" reverse tcp:5001 tcp:5001
    & "$env:ANDROID_HOME\platform-tools\adb.exe" reverse tcp:8081 tcp:8081
    ```
-   - The app defaults to `http://127.0.0.1:5000` (which routes through `adb reverse` to your PC's backend).
-   - You can also switch to a Render HTTPS URL (`https://your-backend.onrender.com`) or emulator (`http://10.0.2.2:5000`) directly via **Backend Server URL** on the Login screen.
+   - In `__DEV__` builds, the app defaults to `http://127.0.0.1:5001` (routed through `adb reverse`).
+   - For production release APKs, set `PRODUCTION_HOST` in `src/utils/constants.js` to your Render HTTPS URL.
 
 ## Local Gradle APK Commands (Optional — Requires Local NDK 28.2 & CMake)
 
@@ -58,7 +58,7 @@ cd RealTimeChatMobile/android
 ./gradlew assembleRelease   # -> android/app/build/outputs/apk/release/app-release.apk
 ```
 
-Configure release signing via user-level `~/.gradle/gradle.properties` (`MYAPP_UPLOAD_STORE_FILE`, `MYAPP_UPLOAD_KEY_ALIAS`, `MYAPP_UPLOAD_STORE_PASSWORD`, `MYAPP_UPLOAD_KEY_PASSWORD`) without committing keystores or secrets.
+Configure release signing via user-level `~/.gradle/gradle.properties` (`MYAPP_UPLOAD_STORE_FILE`, `MYAPP_UPLOAD_KEY_ALIAS`, `MYAPP_UPLOAD_STORE_PASSWORD`, `MYAPP_UPLOAD_KEY_PASSWORD`) or GitHub Actions Secrets (`MYAPP_UPLOAD_KEYSTORE_BASE64`, `MYAPP_UPLOAD_STORE_PASSWORD`, `MYAPP_UPLOAD_KEY_ALIAS`, `MYAPP_UPLOAD_KEY_PASSWORD`). Release builds fail clearly if signing credentials are missing.
 
 ## Tests & Lint
 

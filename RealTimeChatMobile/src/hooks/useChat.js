@@ -1,21 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  claimConversationReward,
   fetchConversationById,
   fetchConversationMessages,
   markConversationAsRead,
+  normalizeMessage,
   sendMessageRest,
 } from '../services/chatService';
-import {
-  acceptMessageRequest,
-  rejectMessageRequest,
-} from '../services/requestService';
+import { acceptMessageRequest } from '../services/requestService';
 import { extractErrorMessage } from '../services/api';
 import { useSocket } from './useSocket';
 import { useAuth } from './useAuth';
 
 export function useChat(conversationId, initialConversation = null) {
-  const { user, setUser } = useAuth();
+  const { user } = useAuth();
   const {
     socket,
     joinConversation,
@@ -35,36 +32,38 @@ export function useChat(conversationId, initialConversation = null) {
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState(null);
   const [typingUser, setTypingUser] = useState(null);
-  const [page, setPage] = useState(1);
+  const [nextCursor, setNextCursor] = useState(null);
   const [hasMore, setHasMore] = useState(false);
 
   const typingTimeoutRef = useRef(null);
   const isTypingRef = useRef(false);
   const myId = user?.id || user?._id;
+  const targetType = conversation?.type === 'room' ? 'room' : 'direct';
 
   const loadInitial = useCallback(async () => {
     if (!conversationId) return;
     setLoading(true);
     setError(null);
     try {
+      const type = initialConversation?.type === 'room' ? 'room' : 'direct';
       const [convData, msgData] = await Promise.all([
-        fetchConversationById(conversationId),
-        fetchConversationMessages(conversationId, { page: 1, limit: 30 }),
+        fetchConversationById(conversationId, type),
+        fetchConversationMessages(conversationId, { limit: 30, type }),
       ]);
       setConversation(convData);
       setMessages(msgData.messages || []);
-      setHasMore(Boolean(msgData.pagination?.hasMore));
-      setPage(1);
+      setNextCursor(msgData.nextCursor || null);
+      setHasMore(Boolean(msgData.hasMore));
 
       if (convData?.unreadCount > 0) {
-        await markConversationAsRead(conversationId).catch(() => {});
+        await markConversationAsRead(conversationId, type).catch(() => {});
       }
     } catch (err) {
       setError(extractErrorMessage(err, 'Unable to load conversation.'));
     } finally {
       setLoading(false);
     }
-  }, [conversationId]);
+  }, [conversationId, initialConversation?.type]);
 
   useEffect(() => {
     loadInitial();
@@ -72,13 +71,13 @@ export function useChat(conversationId, initialConversation = null) {
 
   useEffect(() => {
     if (!conversationId) return undefined;
-    if (conversation?.type === 'room') {
+    if (targetType === 'room') {
       joinRoom(conversationId);
     } else {
       joinConversation(conversationId);
     }
     return () => {
-      if (conversation?.type === 'room') {
+      if (targetType === 'room') {
         leaveRoom(conversationId);
       } else {
         leaveConversation(conversationId);
@@ -86,7 +85,7 @@ export function useChat(conversationId, initialConversation = null) {
     };
   }, [
     conversationId,
-    conversation?.type,
+    targetType,
     joinConversation,
     leaveConversation,
     joinRoom,
@@ -96,9 +95,15 @@ export function useChat(conversationId, initialConversation = null) {
   useEffect(() => {
     if (!socket || !conversationId) return undefined;
 
-    const handleReceiveMessage = ({ message, conversationId: msgConvId } = {}) => {
-      if (String(msgConvId) !== String(conversationId) || !message) return;
+    const handleReceiveMessage = ({
+      message: rawMsg,
+      conversationId: msgConvId,
+      roomId: msgRoomId,
+    } = {}) => {
+      const targetId = msgConvId || msgRoomId;
+      if (String(targetId) !== String(conversationId) || !rawMsg) return;
 
+      const message = normalizeMessage(rawMsg);
       setMessages((prev) => {
         if (
           prev.some(
@@ -108,7 +113,9 @@ export function useChat(conversationId, initialConversation = null) {
           )
         ) {
           return prev.map((m) =>
-            m.clientTempId && m.clientTempId === message.clientTempId ? message : m
+            m.clientTempId && m.clientTempId === message.clientTempId
+              ? message
+              : m
           );
         }
         return [...prev, message];
@@ -116,102 +123,84 @@ export function useChat(conversationId, initialConversation = null) {
 
       setConversation((prev) => {
         if (!prev) return prev;
-        const senderId = message.senderId || message.sender?.id;
-        const isMine = String(senderId) === String(myId);
-        const prevReward = prev.rewardProgress || {
-          targetPerUser: 10,
-          youCount: 0,
-          otherCount: 0,
-          remainingChats: 20,
-          bonusPoints: 10,
-          isEligible: false,
-          isClaimed: false,
-        };
-        const nextYou = isMine ? prevReward.youCount + 1 : prevReward.youCount;
-        const nextOther = !isMine ? prevReward.otherCount + 1 : prevReward.otherCount;
-        const target = prevReward.targetPerUser || 10;
-        const remainingChats =
-          Math.max(0, target - Math.min(target, nextYou)) +
-          Math.max(0, target - Math.min(target, nextOther));
-
         return {
           ...prev,
           lastMessage: {
             text: message.text,
-            sender: senderId,
+            sender: message.senderId,
             createdAt: message.createdAt,
             type: message.type,
-          },
-          rewardProgress: {
-            ...prevReward,
-            youCount: nextYou,
-            otherCount: nextOther,
-            remainingChats,
-            isEligible: nextYou >= target && nextOther >= target,
           },
         };
       });
 
-      const senderId = message.senderId || message.sender?.id;
-      if (String(senderId) !== String(myId)) {
-        markConversationAsRead(conversationId).catch(() => {});
+      if (String(message.senderId) !== String(myId)) {
+        markConversationAsRead(conversationId, targetType).catch(() => {});
       }
     };
 
-    const handleTyping = ({ conversationId: cId, userId, username } = {}) => {
-      if (String(cId) === String(conversationId) && String(userId) !== String(myId)) {
-        setTypingUser(username || 'User');
+    const handleTyping = ({
+      conversationId: cId,
+      roomId: rId,
+      userId,
+      user: typingUserObj,
+    } = {}) => {
+      const targetId = cId || rId;
+      if (
+        String(targetId) === String(conversationId) &&
+        String(userId) !== String(myId)
+      ) {
+        setTypingUser(typingUserObj?.username || typingUserObj?.name || 'User');
       }
     };
 
-    const handleStopTyping = ({ conversationId: cId, userId } = {}) => {
-      if (String(cId) === String(conversationId) && String(userId) !== String(myId)) {
+    const handleStopTyping = ({
+      conversationId: cId,
+      roomId: rId,
+      userId,
+    } = {}) => {
+      const targetId = cId || rId;
+      if (
+        String(targetId) === String(conversationId) &&
+        String(userId) !== String(myId)
+      ) {
         setTypingUser(null);
-      }
-    };
-
-    const handleRequestAccepted = ({ conversationId: cId } = {}) => {
-      if (String(cId) === String(conversationId)) {
-        setConversation((prev) =>
-          prev
-            ? {
-                ...prev,
-                requestStatus: 'accepted',
-                isIncomingRequest: false,
-                isOutgoingRequest: false,
-              }
-            : prev
-        );
       }
     };
 
     const handleMessageStatus = ({
       conversationId: cId,
       messageId,
-      clientTempId,
       status,
     } = {}) => {
       if (String(cId) !== String(conversationId)) return;
       setMessages((prev) =>
         prev.map((m) => {
           if (
-            (messageId && m.id === messageId) ||
-            (clientTempId && m.clientTempId === clientTempId) ||
-            (!messageId && !clientTempId && String(m.senderId) === String(myId))
+            (messageId && m.id === String(messageId)) ||
+            (!messageId && String(m.senderId) === String(myId))
           ) {
-            return { ...m, status };
+            return { ...m, status: status || 'read' };
           }
           return m;
         })
       );
     };
 
-    const handleMessageError = ({ conversationId: cId, clientTempId, message } = {}) => {
-      if (cId && String(cId) !== String(conversationId)) return;
-      if (clientTempId) {
+    const handleMessageError = ({
+      conversationId: cId,
+      roomId: rId,
+      clientMessageId,
+      message,
+    } = {}) => {
+      const targetId = cId || rId;
+      if (targetId && String(targetId) !== String(conversationId)) return;
+      if (clientMessageId) {
         setMessages((prev) =>
           prev.map((m) =>
-            m.clientTempId === clientTempId ? { ...m, failed: true, pending: false } : m
+            m.clientTempId === clientMessageId
+              ? { ...m, failed: true, pending: false }
+              : m
           )
         );
       }
@@ -223,7 +212,6 @@ export function useChat(conversationId, initialConversation = null) {
     socket.on('receiveMessage', handleReceiveMessage);
     socket.on('typing', handleTyping);
     socket.on('stopTyping', handleStopTyping);
-    socket.on('requestAccepted', handleRequestAccepted);
     socket.on('messageStatus', handleMessageStatus);
     socket.on('messageError', handleMessageError);
 
@@ -231,20 +219,19 @@ export function useChat(conversationId, initialConversation = null) {
       socket.off('receiveMessage', handleReceiveMessage);
       socket.off('typing', handleTyping);
       socket.off('stopTyping', handleStopTyping);
-      socket.off('requestAccepted', handleRequestAccepted);
       socket.off('messageStatus', handleMessageStatus);
       socket.off('messageError', handleMessageError);
     };
-  }, [socket, conversationId, myId]);
+  }, [socket, conversationId, targetType, myId]);
 
   const loadOlderMessages = useCallback(async () => {
-    if (loadingMore || !hasMore || !conversationId) return;
+    if (loadingMore || !hasMore || !conversationId || !nextCursor) return;
     setLoadingMore(true);
     try {
-      const nextPage = page + 1;
       const msgData = await fetchConversationMessages(conversationId, {
-        page: nextPage,
+        cursor: nextCursor,
         limit: 30,
+        type: targetType,
       });
       const older = msgData.messages || [];
       setMessages((prev) => {
@@ -252,14 +239,14 @@ export function useChat(conversationId, initialConversation = null) {
         const filtered = older.filter((m) => !existingIds.has(m.id));
         return [...filtered, ...prev];
       });
-      setPage(nextPage);
-      setHasMore(Boolean(msgData.pagination?.hasMore));
+      setNextCursor(msgData.nextCursor || null);
+      setHasMore(Boolean(msgData.hasMore));
     } catch (err) {
       // Ignore silent pagination failure
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, hasMore, conversationId, page]);
+  }, [loadingMore, hasMore, conversationId, nextCursor, targetType]);
 
   const sendMessage = useCallback(
     async (rawText) => {
@@ -271,7 +258,9 @@ export function useChat(conversationId, initialConversation = null) {
         return false;
       }
 
-      const clientTempId = `tmp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const clientTempId = `tmp_${Date.now()}_${Math.random()
+        .toString(36)
+        .slice(2, 7)}`;
       const optimisticMsg = {
         id: clientTempId,
         clientTempId,
@@ -296,14 +285,20 @@ export function useChat(conversationId, initialConversation = null) {
 
       if (isTypingRef.current) {
         isTypingRef.current = false;
-        emitStopTyping(conversationId);
+        emitStopTyping(
+          targetType === 'room'
+            ? { roomId: conversationId }
+            : { conversationId }
+        );
       }
 
       try {
         let confirmed;
         if (socket && socket.connected) {
           confirmed = await sendChatMessage({
-            conversationId,
+            ...(targetType === 'room'
+              ? { roomId: conversationId }
+              : { conversationId }),
             text,
             clientTempId,
           });
@@ -311,6 +306,7 @@ export function useChat(conversationId, initialConversation = null) {
           const restRes = await sendMessageRest(conversationId, {
             text,
             clientTempId,
+            type: targetType,
           });
           confirmed = restRes.message;
         }
@@ -324,7 +320,9 @@ export function useChat(conversationId, initialConversation = null) {
       } catch (err) {
         setMessages((prev) =>
           prev.map((m) =>
-            m.clientTempId === clientTempId ? { ...m, failed: true, pending: false } : m
+            m.clientTempId === clientTempId
+              ? { ...m, failed: true, pending: false }
+              : m
           )
         );
         setError(extractErrorMessage(err, 'Message failed to send.'));
@@ -336,6 +334,7 @@ export function useChat(conversationId, initialConversation = null) {
     [
       conversationId,
       conversation?.requestStatus,
+      targetType,
       sending,
       myId,
       user,
@@ -347,9 +346,11 @@ export function useChat(conversationId, initialConversation = null) {
 
   const notifyTyping = useCallback(() => {
     if (!conversationId || conversation?.requestStatus !== 'accepted') return;
+    const payload =
+      targetType === 'room' ? { roomId: conversationId } : { conversationId };
     if (!isTypingRef.current) {
       isTypingRef.current = true;
-      emitTyping(conversationId);
+      emitTyping(payload);
     }
     if (typingTimeoutRef.current) {
       clearTimeout(typingTimeoutRef.current);
@@ -357,10 +358,16 @@ export function useChat(conversationId, initialConversation = null) {
     typingTimeoutRef.current = setTimeout(() => {
       if (isTypingRef.current) {
         isTypingRef.current = false;
-        emitStopTyping(conversationId);
+        emitStopTyping(payload);
       }
     }, 2000);
-  }, [conversationId, conversation?.requestStatus, emitTyping, emitStopTyping]);
+  }, [
+    conversationId,
+    conversation?.requestStatus,
+    targetType,
+    emitTyping,
+    emitStopTyping,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -375,21 +382,18 @@ export function useChat(conversationId, initialConversation = null) {
     setActionLoading(true);
     setError(null);
     try {
-      const res = await acceptMessageRequest(conversationId);
-      if (res?.conversation) {
-        setConversation(res.conversation);
-      } else {
-        setConversation((prev) =>
-          prev
-            ? {
-                ...prev,
-                requestStatus: 'accepted',
-                isIncomingRequest: false,
-                isOutgoingRequest: false,
-              }
-            : prev
-        );
-      }
+      await acceptMessageRequest(conversationId);
+      setConversation((prev) =>
+        prev
+          ? {
+              ...prev,
+              isAccepted: true,
+              requestStatus: 'accepted',
+              isIncomingRequest: false,
+              isOutgoingRequest: false,
+            }
+          : prev
+      );
       return true;
     } catch (err) {
       setError(extractErrorMessage(err, 'Could not accept message request.'));
@@ -400,41 +404,9 @@ export function useChat(conversationId, initialConversation = null) {
   }, [conversationId]);
 
   const deleteRequest = useCallback(async () => {
-    if (!conversationId) return false;
-    setActionLoading(true);
-    setError(null);
-    try {
-      await rejectMessageRequest(conversationId);
-      return true;
-    } catch (err) {
-      setError(extractErrorMessage(err, 'Could not delete message request.'));
-      return false;
-    } finally {
-      setActionLoading(false);
-    }
-  }, [conversationId]);
-
-  const claimBonus = useCallback(async () => {
-    if (!conversationId) return false;
-    try {
-      const res = await claimConversationReward(conversationId);
-      if (typeof res?.points === 'number' && setUser) {
-        setUser((prev) => (prev ? { ...prev, points: res.points } : prev));
-      }
-      setConversation((prev) =>
-        prev
-          ? {
-              ...prev,
-              rewardProgress: { ...prev.rewardProgress, isClaimed: true },
-            }
-          : prev
-      );
-      return res;
-    } catch (err) {
-      setError(extractErrorMessage(err, 'Bonus cannot be claimed yet.'));
-      return null;
-    }
-  }, [conversationId, setUser]);
+    // PulseChat backend tracks acceptance via acceptedBy; deleting removes/dismisses locally.
+    return true;
+  }, []);
 
   return {
     conversation,
@@ -454,6 +426,5 @@ export function useChat(conversationId, initialConversation = null) {
     notifyTyping,
     acceptRequest,
     deleteRequest,
-    claimBonus,
   };
 }

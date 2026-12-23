@@ -23,6 +23,8 @@ import {
 import { saveServerUrlOverride } from '../../services/storageService';
 import { validateLoginForm } from '../../utils/validators';
 
+const isDevBuild = typeof __DEV__ !== 'undefined' && __DEV__;
+
 export default function LoginScreen({ navigation }) {
   const { colors } = useTheme();
   const { login, sessionNotice, clearSessionNotice } = useAuth();
@@ -56,6 +58,10 @@ export default function LoginScreen({ navigation }) {
   }
 
   async function handleSaveServerUrl() {
+    if (!isDevBuild) {
+      setConfigVisible(false);
+      return;
+    }
     const clean = serverInput.trim().replace(/\/+$/, '');
     if (clean && /^https?:\/\//i.test(clean)) {
       updateApiHost(clean);
@@ -225,102 +231,106 @@ export default function LoginScreen({ navigation }) {
             </Pressable>
           </View>
 
-          <Pressable
-            onPress={() => {
-              setServerInput(getActiveHost());
-              setConfigVisible(true);
-            }}
-            style={styles.serverBtn}
-          >
-            <Icon name="server-network" size={14} color={colors.secondaryText} />
-            <Text style={[styles.serverText, { color: colors.secondaryText }]}>
-              Backend: {getActiveHost()}
-            </Text>
-          </Pressable>
+          {isDevBuild ? (
+            <Pressable
+              onPress={() => {
+                setServerInput(getActiveHost());
+                setConfigVisible(true);
+              }}
+              style={styles.serverBtn}
+            >
+              <Icon name="server-network" size={14} color={colors.secondaryText} />
+              <Text style={[styles.serverText, { color: colors.secondaryText }]}>
+                Backend: {getActiveHost()}
+              </Text>
+            </Pressable>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <Modal
-        visible={configVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setConfigVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View
-            style={[
-              styles.modalCard,
-              { backgroundColor: colors.cardBg, borderColor: colors.border },
-            ]}
-          >
-            <Text style={[styles.modalTitle, { color: colors.primaryText }]}>
-              Backend Server URL
-            </Text>
-            <Text style={[styles.modalHint, { color: colors.secondaryText }]}>
-              Use http://127.0.0.1:5000 for a USB phone (with adb reverse tcp:5000 tcp:5000), LAN IP over Wi-Fi, http://10.0.2.2:5000 for emulator, or your Render HTTPS URL.
-            </Text>
-            <View style={styles.presetRow}>
-              <Pressable
-                onPress={() => setServerInput('http://127.0.0.1:5000')}
-                style={[
-                  styles.presetChip,
-                  {
-                    backgroundColor: colors.pillBlueBg,
-                    borderColor: colors.pillBlueBorder,
-                  },
-                ]}
-              >
-                <Text style={[styles.presetText, { color: colors.primary }]}>
-                  USB (127.0.0.1)
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setServerInput('http://10.0.2.2:5000')}
-                style={[
-                  styles.presetChip,
-                  {
-                    backgroundColor: colors.pillBlueBg,
-                    borderColor: colors.pillBlueBorder,
-                  },
-                ]}
-              >
-                <Text style={[styles.presetText, { color: colors.primary }]}>
-                  Emulator (10.0.2.2)
-                </Text>
-              </Pressable>
-            </View>
-            <TextInput
-              value={serverInput}
-              onChangeText={setServerInput}
-              autoCapitalize="none"
-              autoCorrect={false}
-              placeholder="https://your-backend.onrender.com"
-              placeholderTextColor={colors.secondaryText}
+      {isDevBuild ? (
+        <Modal
+          visible={configVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setConfigVisible(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View
               style={[
-                styles.modalInput,
-                {
-                  color: colors.primaryText,
-                  borderColor: colors.border,
-                  backgroundColor: colors.inputBg,
-                },
+                styles.modalCard,
+                { backgroundColor: colors.cardBg, borderColor: colors.border },
               ]}
-            />
-            <View style={styles.modalActions}>
-              <AppButton
-                title="Cancel"
-                variant="secondary"
-                onPress={() => setConfigVisible(false)}
-                style={styles.modalBtn}
+            >
+              <Text style={[styles.modalTitle, { color: colors.primaryText }]}>
+                Backend Server URL
+              </Text>
+              <Text style={[styles.modalHint, { color: colors.secondaryText }]}>
+                Use http://127.0.0.1:5001 for a USB phone (with adb reverse tcp:5001 tcp:5001), LAN IP over Wi-Fi, http://10.0.2.2:5001 for emulator, or your Render HTTPS URL.
+              </Text>
+              <View style={styles.presetRow}>
+                <Pressable
+                  onPress={() => setServerInput('http://127.0.0.1:5001')}
+                  style={[
+                    styles.presetChip,
+                    {
+                      backgroundColor: colors.pillBlueBg,
+                      borderColor: colors.pillBlueBorder,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.presetText, { color: colors.primary }]}>
+                    USB (127.0.0.1:5001)
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setServerInput('http://10.0.2.2:5001')}
+                  style={[
+                    styles.presetChip,
+                    {
+                      backgroundColor: colors.pillBlueBg,
+                      borderColor: colors.pillBlueBorder,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.presetText, { color: colors.primary }]}>
+                    Emulator (10.0.2.2:5001)
+                  </Text>
+                </Pressable>
+              </View>
+              <TextInput
+                value={serverInput}
+                onChangeText={setServerInput}
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="https://<your-backend>.onrender.com"
+                placeholderTextColor={colors.secondaryText}
+                style={[
+                  styles.modalInput,
+                  {
+                    color: colors.primaryText,
+                    borderColor: colors.border,
+                    backgroundColor: colors.inputBg,
+                  },
+                ]}
               />
-              <AppButton
-                title="Save"
-                onPress={handleSaveServerUrl}
-                style={styles.modalBtn}
-              />
+              <View style={styles.modalActions}>
+                <AppButton
+                  title="Cancel"
+                  variant="secondary"
+                  onPress={() => setConfigVisible(false)}
+                  style={styles.modalBtn}
+                />
+                <AppButton
+                  title="Save"
+                  onPress={handleSaveServerUrl}
+                  style={styles.modalBtn}
+                />
+              </View>
             </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
+      ) : null}
     </SafeAreaView>
   );
 }

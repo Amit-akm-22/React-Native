@@ -10,6 +10,8 @@ import { AppState } from 'react-native';
 import { io } from 'socket.io-client';
 import { useAuth } from '../hooks/useAuth';
 import { getActiveHost, performTokenRefresh } from '../services/api';
+import { normalizeMessage } from '../services/chatService';
+import { PRODUCTION_WEB_ORIGIN } from '../utils/constants';
 
 export const SocketContext = createContext(null);
 
@@ -32,8 +34,11 @@ export function SocketProvider({ children }) {
     }
 
     const socketUrl = getActiveHost();
+    if (!socketUrl) {
+      setConnectionStatus('disconnected');
+      return undefined;
+    }
 
-    // Reuse active socket when token refreshes so listeners do not duplicate
     if (socketRef.current) {
       socketRef.current.auth = { token: accessToken };
       if (!socketRef.current.connected) {
@@ -43,23 +48,41 @@ export function SocketProvider({ children }) {
     }
 
     setConnectionStatus('connecting');
+    const isDevBuild = typeof __DEV__ !== 'undefined' && __DEV__;
+    const isLocalHost = /127\.0\.0\.1|localhost|10\.0\.2\.2/i.test(socketUrl);
+    const originHeader =
+      isDevBuild && isLocalHost
+        ? 'http://localhost:5173'
+        : PRODUCTION_WEB_ORIGIN && /^https:\/\//i.test(PRODUCTION_WEB_ORIGIN.trim())
+        ? PRODUCTION_WEB_ORIGIN.trim().replace(/\/+$/, '')
+        : null;
+
     const socket = io(socketUrl, {
       auth: { token: accessToken },
-      transports: ['websocket', 'polling'],
+      transports: ['websocket'],
+      ...(originHeader
+        ? {
+            extraHeaders: {
+              Origin: originHeader,
+            },
+          }
+        : {}),
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1200,
       reconnectionDelayMax: 8000,
-      timeout: 15000,
+      timeout: 30000,
     });
 
     socketRef.current = socket;
 
     const onConnect = () => {
+      console.log('Socket connected to', socketUrl);
       setConnectionStatus('connected');
     };
 
-    const onDisconnect = () => {
+    const onDisconnect = (reason) => {
+      console.log('Socket disconnected:', reason);
       setConnectionStatus('reconnecting');
     };
 
@@ -68,8 +91,10 @@ export function SocketProvider({ children }) {
     };
 
     const onConnectError = async (err) => {
+      console.log('Socket connect_error:', err?.message, socketUrl);
       setConnectionStatus('reconnecting');
-      if (err?.message === 'TOKEN_EXPIRED') {
+      const msg = String(err?.message || '').toLowerCase();
+      if (msg.includes('expired')) {
         try {
           const freshToken = await performTokenRefresh();
           socket.auth = { token: freshToken };
@@ -112,7 +137,11 @@ export function SocketProvider({ children }) {
     socket.on('userOffline', onUserOffline);
 
     const appStateSub = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active' && socketRef.current && !socketRef.current.connected) {
+      if (
+        nextState === 'active' &&
+        socketRef.current &&
+        !socketRef.current.connected
+      ) {
         socketRef.current.connect();
       }
     });
@@ -132,9 +161,15 @@ export function SocketProvider({ children }) {
   }, [isAuthenticated, accessToken]);
 
   const joinConversation = useCallback((conversationId) => {
-    if (socketRef.current && conversationId) {
-      socketRef.current.emit('joinConversation', { conversationId });
-    }
+    return new Promise((resolve) => {
+      if (!socketRef.current || !conversationId) {
+        resolve(null);
+        return;
+      }
+      socketRef.current.emit('joinConversation', { conversationId }, (ack) => {
+        resolve(ack || null);
+      });
+    });
   }, []);
 
   const leaveConversation = useCallback((conversationId) => {
@@ -144,9 +179,15 @@ export function SocketProvider({ children }) {
   }, []);
 
   const joinRoom = useCallback((roomId) => {
-    if (socketRef.current && roomId) {
-      socketRef.current.emit('joinRoom', { roomId });
-    }
+    return new Promise((resolve) => {
+      if (!socketRef.current || !roomId) {
+        resolve(null);
+        return;
+      }
+      socketRef.current.emit('joinRoom', { roomId }, (ack) => {
+        resolve(ack || null);
+      });
+    });
   }, []);
 
   const leaveRoom = useCallback((roomId) => {
@@ -156,37 +197,45 @@ export function SocketProvider({ children }) {
   }, []);
 
   const sendChatMessage = useCallback(
-    ({ conversationId, text, clientTempId, type = 'text', attachmentUrl = '' }) =>
+    ({ conversationId, roomId, text, clientTempId, type = 'text' }) =>
       new Promise((resolve, reject) => {
         const socket = socketRef.current;
         if (!socket || !socket.connected) {
           reject(new Error('Socket disconnected'));
           return;
         }
-        socket.emit(
-          'chatMessage',
-          { conversationId, text, clientTempId, type, attachmentUrl },
-          (ack) => {
-            if (ack?.success) {
-              resolve(ack.message);
-            } else {
-              reject(new Error(ack?.message || 'Failed to deliver message'));
-            }
+        const payload = {
+          content: text,
+          messageType: type,
+          clientMessageId: clientTempId,
+          ...(roomId ? { roomId } : { conversationId }),
+        };
+        socket.emit('chatMessage', payload, (ack) => {
+          if (ack?.ok) {
+            resolve(normalizeMessage(ack.message));
+          } else {
+            reject(
+              new Error(ack?.error || ack?.message || 'Failed to deliver message')
+            );
           }
-        );
+        });
       }),
     []
   );
 
-  const emitTyping = useCallback((conversationId) => {
-    if (socketRef.current && conversationId) {
-      socketRef.current.emit('typing', { conversationId });
+  const emitTyping = useCallback(({ conversationId, roomId }) => {
+    if (socketRef.current && (conversationId || roomId)) {
+      socketRef.current.emit('typing', {
+        ...(roomId ? { roomId } : { conversationId }),
+      });
     }
   }, []);
 
-  const emitStopTyping = useCallback((conversationId) => {
-    if (socketRef.current && conversationId) {
-      socketRef.current.emit('stopTyping', { conversationId });
+  const emitStopTyping = useCallback(({ conversationId, roomId }) => {
+    if (socketRef.current && (conversationId || roomId)) {
+      socketRef.current.emit('stopTyping', {
+        ...(roomId ? { roomId } : { conversationId }),
+      });
     }
   }, []);
 

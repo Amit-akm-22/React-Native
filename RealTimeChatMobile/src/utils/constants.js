@@ -1,13 +1,34 @@
 import { Platform } from 'react-native';
 
-// Replace with your live Render backend URL in production, e.g.:
-// export const DEFAULT_HOST = 'https://your-backend.onrender.com';
-// For physical Android phone via USB (`adb reverse tcp:5000 tcp:5000`), use 127.0.0.1:5000
-// For Android Emulator connecting to local Node server on port 5000, switch to http://10.0.2.2:5000
-export const DEFAULT_HOST =
-  Platform.OS === 'android' ? 'http://127.0.0.1:5000' : 'http://localhost:5000';
+// Local development backend URL (used automatically when __DEV__ is true)
+export const LOCAL_DEV_HOST =
+  Platform.OS === 'android' ? 'http://127.0.0.1:5001' : 'http://localhost:5001';
 
-export const API_URL = `${DEFAULT_HOST}/api`;
+// Set this to your deployed Render HTTPS URL before building a public release APK.
+// Example: 'https://your-backend.onrender.com'
+export const PRODUCTION_HOST = '';
+
+// Optional: set your deployed Vercel web origin if restricting backend CLIENT_URL strictly to Vercel only.
+// Example: 'https://your-web-app.vercel.app'
+export const PRODUCTION_WEB_ORIGIN = '';
+
+export function isProductionHostConfigured() {
+  return (
+    /^https:\/\/[a-z0-9.-]+/i.test(PRODUCTION_HOST.trim()) &&
+    !PRODUCTION_HOST.includes('<') &&
+    !PRODUCTION_HOST.toLowerCase().includes('your-backend')
+  );
+}
+
+const isDevBuild = typeof __DEV__ !== 'undefined' && __DEV__;
+
+export const DEFAULT_HOST = isDevBuild
+  ? LOCAL_DEV_HOST
+  : isProductionHostConfigured()
+  ? PRODUCTION_HOST.trim().replace(/\/+$/, '')
+  : '';
+
+export const API_URL = DEFAULT_HOST ? `${DEFAULT_HOST}/api` : '';
 export const SOCKET_URL = DEFAULT_HOST;
 
 export const CONVERSATION_SUGGESTIONS = [

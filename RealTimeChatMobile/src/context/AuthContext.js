@@ -104,14 +104,14 @@ export function AuthProvider({ children }) {
   }, []);
 
   const register = useCallback(
-    async ({ fullName, username, email, password, referralCode }) => {
+    async ({ fullName, username, email, password, confirmPassword }) => {
       setSessionNotice(null);
       const data = await registerUser({
         fullName,
         username,
         email,
         password,
-        referralCode,
+        confirmPassword,
       });
       setAccessToken(data.accessToken);
       setUser(data.user);

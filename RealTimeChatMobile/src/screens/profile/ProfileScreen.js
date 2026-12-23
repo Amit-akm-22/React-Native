@@ -239,12 +239,14 @@ export default function ProfileScreen({ navigation }) {
                 Socket: {connectionStatus}
               </Text>
             </View>
-            <Text
-              numberOfLines={1}
-              style={[styles.hostText, { color: colors.secondaryText }]}
-            >
-              {getActiveHost()}
-            </Text>
+            {typeof __DEV__ !== 'undefined' && __DEV__ ? (
+              <Text
+                numberOfLines={1}
+                style={[styles.hostText, { color: colors.secondaryText }]}
+              >
+                {getActiveHost()}
+              </Text>
+            ) : null}
           </View>
         </View>
 

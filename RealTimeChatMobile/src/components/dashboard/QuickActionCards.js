@@ -4,7 +4,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from '../../hooks/useTheme';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
-const CARD_WIDTH = Math.max(76, Math.floor((SCREEN_WIDTH - 32 - 32) / 5));
+const CARD_WIDTH = Math.max(60, Math.floor((SCREEN_WIDTH - 28 - 24) / 5));
 
 export default function QuickActionCards({
   unreadCount = 0,
@@ -35,6 +35,7 @@ export default function QuickActionCards({
       key: 'chats',
       icon: 'account-multiple-outline',
       iconBg: colors.successGreen,
+      badge: null,
       count: yourChatsCount,
       showArrow: true,
       title: 'Your',
@@ -46,6 +47,7 @@ export default function QuickActionCards({
       key: 'referrals',
       icon: 'account-plus-outline',
       iconBg: colors.orange,
+      badge: null,
       count: referralCount,
       showArrow: false,
       title: 'Referrals',
@@ -57,6 +59,7 @@ export default function QuickActionCards({
       key: 'join',
       icon: 'emoticon-happy-outline',
       iconBg: colors.purple,
+      badge: null,
       count: null,
       showArrow: false,
       title: 'Join chat &',
@@ -68,6 +71,7 @@ export default function QuickActionCards({
       key: 'support',
       icon: 'headset',
       iconBg: colors.deepPurple,
+      badge: null,
       count: null,
       showArrow: false,
       title: 'Chat With Us',
@@ -153,17 +157,17 @@ export default function QuickActionCards({
 
 const styles = StyleSheet.create({
   scrollWrap: {
-    marginBottom: 14,
+    marginBottom: 12,
   },
   scrollRow: {
-    gap: 8,
+    gap: 6,
     paddingVertical: 2,
   },
   card: {
-    borderRadius: 14,
+    borderRadius: 13,
     borderWidth: 1,
-    padding: 8,
-    minHeight: 88,
+    padding: 6,
+    minHeight: 84,
     justifyContent: 'space-between',
     elevation: 2,
     shadowOffset: { width: 0, height: 1 },
@@ -174,12 +178,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    marginBottom: 5,
   },
   iconCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -187,9 +191,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -4,
     right: -4,
-    minWidth: 14,
-    height: 14,
-    borderRadius: 7,
+    minWidth: 13,
+    height: 13,
+    borderRadius: 6.5,
     paddingHorizontal: 3,
     borderWidth: 1.5,
     alignItems: 'center',
@@ -197,7 +201,7 @@ const styles = StyleSheet.create({
   },
   miniBadgeText: {
     color: '#FFFFFF',
-    fontSize: 8,
+    fontSize: 7.5,
     fontWeight: '800',
   },
   countWrap: {
@@ -205,15 +209,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   countText: {
-    fontSize: 13.5,
+    fontSize: 12.5,
     fontWeight: '700',
   },
   cardTitle: {
-    fontSize: 10.5,
+    fontSize: 9,
     fontWeight: '700',
+    letterSpacing: -0.2,
   },
   cardSubtitle: {
-    fontSize: 9.5,
-    lineHeight: 12,
+    fontSize: 8.5,
+    lineHeight: 11,
   },
 });

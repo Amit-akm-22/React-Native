@@ -51,7 +51,7 @@ export default function RegisterScreen({ navigation }) {
         username,
         email,
         password,
-        referralCode,
+        confirmPassword,
       });
     } catch (err) {
       setApiError(extractErrorMessage(err, 'Registration failed. Please try again.'));
@@ -163,7 +163,7 @@ export default function RegisterScreen({ navigation }) {
                 setPassword(t);
                 clearFieldError('password');
               }}
-              placeholder="At least 6 characters"
+              placeholder="At least 8 characters"
               secureTextEntry={!showPassword}
               rightIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
               onRightPress={() => setShowPassword((prev) => !prev)}

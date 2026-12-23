@@ -5,7 +5,6 @@ import {
   Modal,
   Pressable,
   RefreshControl,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -31,12 +30,11 @@ import { extractErrorMessage } from '../../services/api';
 import {
   createOrGetDirectConversation,
   fetchConversations,
-  getOrCreateSupportConversation,
+  normalizeMessage,
   toggleConversationFavourite,
 } from '../../services/chatService';
 import {
   fetchDashboardStats,
-  fetchReferrals,
   fetchUsers,
   searchUsers,
 } from '../../services/userService';
@@ -100,15 +98,18 @@ export default function ChatDashboardScreen({ navigation }) {
         if (activeTab === 'today') {
           const [statsRes, usersRes] = await Promise.all([
             statsPromise,
-            fetchUsers({ filter: 'today', limit: 30 }),
+            fetchUsers({ filter: 'today', limit: 50 }),
           ]);
           if (statsRes) setStats(statsRes);
           setTodayUsers(usersRes.users || []);
+        } else if (activeTab === 'referral' || activeTab === 'support') {
+          const statsRes = await statsPromise;
+          if (statsRes) setStats(statsRes);
+          setConversations([]);
         } else {
           const [statsRes, convList] = await Promise.all([
             statsPromise,
             fetchConversations({
-              tab: activeTab,
               filter: activeFilter,
               q: filterSearchQuery,
               sort: sortOrder,
@@ -156,15 +157,32 @@ export default function ChatDashboardScreen({ navigation }) {
   useEffect(() => {
     if (!socket) return undefined;
 
-    const handleConversationUpdated = ({ conversation } = {}) => {
-      if (!conversation) return;
+    const handleReceiveMessage = ({
+      message: rawMsg,
+      conversationId: msgConvId,
+    } = {}) => {
+      if (!msgConvId || !rawMsg) return;
+      const msg = normalizeMessage(rawMsg);
       setConversations((prev) => {
-        const idx = prev.findIndex((c) => c.id === conversation.id);
+        const idx = prev.findIndex((c) => c.id === String(msgConvId));
         if (idx === -1) {
-          return [conversation, ...prev];
+          loadDashboard({ silent: true });
+          return prev;
         }
         const next = [...prev];
-        next[idx] = conversation;
+        const target = next[idx];
+        const isMine = String(msg.senderId) === String(user?.id || user?._id);
+        next[idx] = {
+          ...target,
+          lastMessage: {
+            text: msg.text,
+            sender: msg.senderId,
+            createdAt: msg.createdAt,
+            type: msg.type,
+          },
+          lastMessageAt: msg.createdAt,
+          unreadCount: isMine ? target.unreadCount : (target.unreadCount || 0) + 1,
+        };
         return next.sort(
           (a, b) =>
             new Date(b.lastMessage?.createdAt || b.updatedAt) -
@@ -176,22 +194,36 @@ export default function ChatDashboardScreen({ navigation }) {
         .catch(() => {});
     };
 
-    const handleRequestRejected = ({ conversationId } = {}) => {
-      if (!conversationId) return;
-      setConversations((prev) => prev.filter((c) => c.id !== conversationId));
-      fetchDashboardStats()
-        .then((s) => s && setStats(s))
-        .catch(() => {});
+    const handleUserPresence = ({ userId, isOnline }) => {
+      if (!userId) return;
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.otherParticipant?.id === String(userId)
+            ? {
+                ...c,
+                otherParticipant: {
+                  ...c.otherParticipant,
+                  isOnline,
+                },
+              }
+            : c
+        )
+      );
     };
 
-    socket.on('conversationUpdated', handleConversationUpdated);
-    socket.on('requestRejected', handleRequestRejected);
+    const onOnline = ({ userId } = {}) => handleUserPresence({ userId, isOnline: true });
+    const onOffline = ({ userId } = {}) => handleUserPresence({ userId, isOnline: false });
+
+    socket.on('receiveMessage', handleReceiveMessage);
+    socket.on('userOnline', onOnline);
+    socket.on('userOffline', onOffline);
 
     return () => {
-      socket.off('conversationUpdated', handleConversationUpdated);
-      socket.off('requestRejected', handleRequestRejected);
+      socket.off('receiveMessage', handleReceiveMessage);
+      socket.off('userOnline', onOnline);
+      socket.off('userOffline', onOffline);
     };
-  }, [socket]);
+  }, [socket, user, loadDashboard]);
 
   // Debounced community user search
   useEffect(() => {
@@ -249,62 +281,27 @@ export default function ChatDashboardScreen({ navigation }) {
     [navigation]
   );
 
-  const handleOpenSupport = useCallback(async () => {
-    try {
-      const conv = await getOrCreateSupportConversation();
-      navigation.navigate('Conversation', {
-        conversationId: conv.id,
-        initialConversation: conv,
-      });
-    } catch (err) {
-      Alert.alert(
-        'Support Unavailable',
-        extractErrorMessage(err, 'Could not connect to support.')
-      );
-    }
-  }, [navigation]);
+  const handleOpenSupport = useCallback(() => {
+    setActiveTab('support');
+  }, []);
 
-  const handleInviteMore = useCallback(async () => {
-    if (!stats.referralLink && !stats.referralCode) {
-      Alert.alert(
-        'Referrals Unavailable',
-        'Referral sharing link is not currently available from the backend.'
-      );
-      return;
-    }
+  const handleInviteMore = useCallback(() => {
+    Alert.alert(
+      'Referral System Unavailable',
+      'Referral invitations are not enabled on this backend server.'
+    );
+  }, []);
 
-    try {
-      await Share.share({
-        title: 'Join me on RealTimeChat',
-        message: `Join me on RealTimeChat! Use my referral code ${stats.referralCode} or link: ${stats.referralLink}`,
-      });
-    } catch (err) {
-      // User dismissed native share sheet
-    }
-  }, [stats.referralCode, stats.referralLink]);
-
-  const handleViewReferrals = useCallback(async () => {
+  const handleViewReferrals = useCallback(() => {
     setReferralsModalVisible(true);
-    setReferralsData((prev) => ({ ...prev, loading: true, unavailable: false }));
-    try {
-      const res = await fetchReferrals();
-      setReferralsData({
-        loading: false,
-        referrals: res.referrals || [],
-        referralLink: res.referralLink || stats.referralLink || '',
-        referralCode: res.referralCode || stats.referralCode || '',
-        unavailable: false,
-      });
-    } catch (err) {
-      setReferralsData({
-        loading: false,
-        referrals: [],
-        referralLink: '',
-        referralCode: '',
-        unavailable: true,
-      });
-    }
-  }, [stats.referralCode, stats.referralLink]);
+    setReferralsData({
+      loading: false,
+      referrals: [],
+      referralLink: '',
+      referralCode: '',
+      unavailable: true,
+    });
+  }, []);
 
   const handleConversationLongPress = useCallback(async (item) => {
     try {
@@ -389,7 +386,7 @@ export default function ChatDashboardScreen({ navigation }) {
 
       <ReferralCard
         referralCount={stats.referralCount}
-        referralAvailable={Boolean(stats.referralCode || stats.referralLink || user?.referralCode)}
+        referralAvailable={false}
         onPressInviteMore={handleInviteMore}
         onPressViewAll={handleViewReferrals}
       />
@@ -550,10 +547,16 @@ export default function ChatDashboardScreen({ navigation }) {
       ) : activeTab === 'support' && listData.length === 0 ? (
         <EmptyState
           icon="headset"
-          title="Need help from our team?"
-          subtitle="Start an instant support chat."
-          actionLabel="Start Support Chat"
-          onAction={handleOpenSupport}
+          title="Support chat"
+          subtitle="Browse community rooms or start a direct chat from Search."
+          actionLabel="Explore Community Users"
+          onAction={() => navigation.navigate('Users')}
+        />
+      ) : activeTab === 'referral' && listData.length === 0 ? (
+        <EmptyState
+          icon="account-multiple-outline"
+          title="Referral chat unavailable"
+          subtitle="Referral-based chats are not enabled by the backend."
         />
       ) : (
         <View style={styles.noMoreWrap}>

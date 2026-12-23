@@ -67,14 +67,14 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   middle: {
-    flex: 1.35,
+    flex: 1.55,
   },
   heading: {
-    fontSize: 13.5,
+    fontSize: 13,
     fontWeight: '700',
   },
   subtitle: {
-    fontSize: 11,
+    fontSize: 10.5,
     marginTop: 1,
   },
   divider: {
@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
     height: 28,
   },
   right: {
-    flex: 0.95,
+    flex: 0.9,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,

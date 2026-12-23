@@ -1,4 +1,8 @@
-import api, { setInMemoryAccessToken } from './api';
+import api, {
+  extractRefreshCookie,
+  normalizeUser,
+  setInMemoryAccessToken,
+} from './api';
 import {
   clearAuthTokens,
   getAuthTokens,
@@ -6,17 +10,23 @@ import {
 } from './storageService';
 
 export async function loginUser({ identifier, password }) {
-  const { data } = await api.post('/auth/login', {
+  const response = await api.post('/auth/login', {
     identifier: identifier.trim(),
     password,
-    deviceInfo: 'Android App',
+    rememberMe: true,
   });
+
+  const payload = response.data?.data || response.data || {};
+  const accessToken = payload.accessToken;
+  const refreshToken = extractRefreshCookie(response.headers) || '';
+  const user = normalizeUser(payload.user);
+
   await saveAuthTokens({
-    accessToken: data.accessToken,
-    refreshToken: data.refreshToken,
+    accessToken,
+    refreshToken,
   });
-  setInMemoryAccessToken(data.accessToken);
-  return data;
+  setInMemoryAccessToken(accessToken);
+  return { user, accessToken, refreshToken };
 }
 
 export async function registerUser({
@@ -24,42 +34,60 @@ export async function registerUser({
   username,
   email,
   password,
-  referralCode,
+  confirmPassword,
 }) {
-  const { data } = await api.post('/auth/register', {
-    fullName: fullName.trim(),
+  const response = await api.post('/auth/register', {
+    name: fullName.trim(),
     username: username.trim().toLowerCase(),
     email: email.trim().toLowerCase(),
     password,
-    referralCode: referralCode?.trim() || undefined,
-    deviceInfo: 'Android App',
+    confirmPassword: confirmPassword || password,
   });
+
+  const payload = response.data?.data || response.data || {};
+  const accessToken = payload.accessToken;
+  const refreshToken = extractRefreshCookie(response.headers) || '';
+  const user = normalizeUser(payload.user);
+
   await saveAuthTokens({
-    accessToken: data.accessToken,
-    refreshToken: data.refreshToken,
+    accessToken,
+    refreshToken,
   });
-  setInMemoryAccessToken(data.accessToken);
-  return data;
+  setInMemoryAccessToken(accessToken);
+  return { user, accessToken, refreshToken };
 }
 
 export async function fetchCurrentUser() {
   const { data } = await api.get('/auth/me');
-  return data.user;
+  const rawUser = data?.data?.user || data?.user;
+  return normalizeUser(rawUser);
 }
 
 export async function updateProfile(payload) {
-  const { data } = await api.patch('/auth/profile', payload);
-  return data.user;
+  const body = {};
+  if (payload.fullName !== undefined || payload.name !== undefined) {
+    body.name = String(payload.fullName ?? payload.name).trim();
+  }
+  if (payload.bio !== undefined) {
+    body.bio = String(payload.bio).trim();
+  }
+  if (payload.avatar !== undefined) {
+    body.avatar = String(payload.avatar).trim();
+  }
+  const { data } = await api.patch('/auth/me', body);
+  const rawUser = data?.data?.user || data?.user;
+  return normalizeUser(rawUser);
 }
 
 export async function logoutUser() {
   try {
     const stored = await getAuthTokens();
-    await api.post('/auth/logout', {
-      refreshToken: stored?.refreshToken,
-    });
+    const headers = stored?.refreshToken
+      ? { Cookie: `pulsechat_refresh_token=${stored.refreshToken}` }
+      : undefined;
+    await api.post('/auth/logout', {}, { headers });
   } catch (error) {
-    // Still revoke local session if network is down
+    // Still clear local secure storage if network is unreachable
   } finally {
     setInMemoryAccessToken(null);
     await clearAuthTokens();
