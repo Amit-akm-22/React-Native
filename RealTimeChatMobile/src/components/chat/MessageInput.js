@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
+  Platform,
   Pressable,
   StyleSheet,
   TextInput,
@@ -21,7 +23,25 @@ export default function MessageInput({
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const canSend = Boolean((value || '').trim()) && !sending && !disabled;
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent =
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () =>
+      setKeyboardVisible(true)
+    );
+    const hideSub = Keyboard.addListener(hideEvent, () =>
+      setKeyboardVisible(false)
+    );
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   return (
     <View
@@ -30,7 +50,7 @@ export default function MessageInput({
         {
           backgroundColor: colors.cardBg,
           borderTopColor: colors.border,
-          paddingBottom: Math.max(insets.bottom, 10),
+          paddingBottom: keyboardVisible ? 8 : Math.max(insets.bottom, 10),
         },
       ]}
     >

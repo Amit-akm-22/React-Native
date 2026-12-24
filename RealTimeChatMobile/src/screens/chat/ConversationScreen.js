@@ -3,14 +3,15 @@ import {
   Alert,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import ChatDoodleBackground from '../../components/chat/ChatDoodleBackground';
 import ChatHeader from '../../components/chat/ChatHeader';
 import ConversationSuggestions from '../../components/chat/ConversationSuggestions';
 import MessageInput from '../../components/chat/MessageInput';
@@ -28,8 +29,9 @@ import { toggleConversationFavourite } from '../../services/chatService';
 
 export default function ConversationScreen({ route, navigation }) {
   const { conversationId, initialConversation = null } = route.params || {};
-  const { colors } = useTheme();
+  const { isDark, colors } = useTheme();
   const { user } = useAuth();
+  const canvasBg = isDark ? colors.mainBg : '#F7F9FC';
   const { isUserOnline } = useSocket();
 
   const {
@@ -168,14 +170,48 @@ export default function ConversationScreen({ route, navigation }) {
     );
   };
 
+  const showEmptySayHi =
+    !loading &&
+    messages.length === 0 &&
+    !isPendingRequest &&
+    !isRoom &&
+    !isSupport;
+
   const renderTopContent = () => (
-    <View>
+    <View style={styles.topStack}>
       {!isRoom && !isSupport ? (
         <RewardProgress
           rewardProgress={conversation?.rewardProgress}
           otherUsername={other?.username || 'user'}
           onClaimBonus={handleClaimBonus}
         />
+      ) : null}
+
+      {showEmptySayHi ? (
+        <View style={styles.sayHiSection}>
+          <View
+            style={[
+              styles.sayHiAvatarRing,
+              {
+                backgroundColor: colors.cardBg,
+                shadowColor: colors.shadow,
+              },
+            ]}
+          >
+            <Avatar
+              uri={other?.avatar}
+              size={64}
+              showOnlineStatus
+              isOnline={otherOnline}
+            />
+          </View>
+          <Text style={[styles.sayHiTitle, { color: colors.primaryText }]}>
+            Say hi! 👋
+          </Text>
+          <Text style={[styles.sayHiSubtitle, { color: colors.secondaryText }]}>
+            Start your conversation.
+          </Text>
+        </View>
       ) : null}
 
       {showSuggestions ? (
@@ -214,14 +250,20 @@ export default function ConversationScreen({ route, navigation }) {
 
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
-        <View style={[styles.flex, { backgroundColor: colors.mainBg }]}>
+        <View style={[styles.flex, { backgroundColor: canvasBg }]}>
+          <ChatDoodleBackground isDark={isDark} />
           {loading && messages.length === 0 ? (
-            <View style={styles.flex}>
+            <ScrollView
+              style={styles.flex}
+              contentContainerStyle={styles.loadingScroll}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
               {renderTopContent()}
               <Loading message="Loading conversation..." />
-            </View>
+            </ScrollView>
           ) : (
             <MessageList
               messages={messages}
@@ -397,6 +439,39 @@ export default function ConversationScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
+  topStack: {
+    paddingBottom: 6,
+  },
+  loadingScroll: {
+    flexGrow: 1,
+    paddingBottom: 16,
+  },
+  sayHiSection: {
+    alignItems: 'center',
+    paddingTop: 18,
+    paddingBottom: 10,
+    paddingHorizontal: 20,
+  },
+  sayHiAvatarRing: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+  },
+  sayHiTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    marginTop: 10,
+  },
+  sayHiSubtitle: {
+    fontSize: 13.5,
+    marginTop: 3,
+  },
   errorBanner: {
     marginHorizontal: 16,
     marginTop: 10,

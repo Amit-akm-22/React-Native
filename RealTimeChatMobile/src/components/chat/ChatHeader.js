@@ -36,7 +36,12 @@ export default function ChatHeader({
     subtitle = 'Online';
     subtitleColor = colors.successGreen;
   } else {
-    subtitle = other?.fullName || 'Offline';
+    const distinctName =
+      other?.fullName &&
+      other.fullName.trim().toLowerCase() !== title.trim().toLowerCase()
+        ? other.fullName.trim()
+        : '';
+    subtitle = distinctName || 'Offline';
     subtitleColor = colors.secondaryText;
   }
 
@@ -63,7 +68,7 @@ export default function ChatHeader({
       <Pressable onPress={onPressInfo} style={styles.centerCol}>
         <Avatar
           uri={other?.avatar}
-          size={42}
+          size={40}
           showOnlineStatus={!isRequest && !isRoom}
           isOnline={isOnline}
         />
@@ -103,8 +108,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,
-    paddingTop: 8,
-    paddingBottom: 6,
+    paddingTop: 6,
+    paddingBottom: 4,
     borderBottomWidth: 1,
   },
   sideBtn: {

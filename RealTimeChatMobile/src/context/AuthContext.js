@@ -95,9 +95,9 @@ export function AuthProvider({ children }) {
     };
   }, [clearSessionState]);
 
-  const login = useCallback(async ({ identifier, password }) => {
+  const login = useCallback(async ({ identifier, password, rememberMe = true }) => {
     setSessionNotice(null);
-    const data = await loginUser({ identifier, password });
+    const data = await loginUser({ identifier, password, rememberMe });
     setAccessToken(data.accessToken);
     setUser(data.user);
     return data.user;

@@ -223,11 +223,142 @@ test('LoginScreen and RegisterScreen render cleanly', async () => {
     loginTree = renderWithProviders(<LoginScreen navigation={mockNavigation} />);
     regTree = renderWithProviders(<RegisterScreen navigation={mockNavigation} />);
   });
-  expect(collectVisibleText(loginTree)).toContain('Welcome Back');
+  const loginText = collectVisibleText(loginTree);
+  expect(loginText).toContain('PulseChat');
+  expect(loginText).toContain('Connect • Chat • Share');
+  expect(loginText).toContain('Welcome Back 👋');
+  expect(loginText).toContain('Remember Me');
+  expect(loginText).toContain('Secure & Encrypted');
   expect(collectVisibleText(regTree)).toContain('Create Account');
   await ReactTestRenderer.act(async () => {
     loginTree.unmount();
     regTree.unmount();
+  });
+});
+
+test('LoginScreen handles validation, password toggle, backend error, Remember Me, and Register navigation', async () => {
+  mockAuthValue.login.mockReset();
+  mockNavigation.navigate.mockReset();
+
+  let tree;
+  await ReactTestRenderer.act(async () => {
+    tree = renderWithProviders(<LoginScreen navigation={mockNavigation} />);
+  });
+
+  const signInBtn = tree.root.findByProps({ accessibilityLabel: 'Sign In' });
+
+  // 1. Empty form validation
+  await ReactTestRenderer.act(async () => {
+    signInBtn.props.onPress();
+  });
+  expect(mockAuthValue.login).not.toHaveBeenCalled();
+  expect(collectVisibleText(tree)).toContain('Please enter your email or username.');
+  expect(collectVisibleText(tree)).toContain('Password is required.');
+
+  // 2. Password visibility toggle
+  const pwInputBefore = tree.root.findByProps({ placeholder: 'Password' });
+  expect(pwInputBefore.props.secureTextEntry).toBe(true);
+  const toggleBtn = tree.root.findByProps({
+    accessibilityLabel: 'Toggle password visibility',
+  });
+  await ReactTestRenderer.act(async () => {
+    toggleBtn.props.onPress();
+  });
+  const pwInputAfter = tree.root.findByProps({ placeholder: 'Password' });
+  expect(pwInputAfter.props.secureTextEntry).toBe(false);
+
+  // 3. Invalid backend error alert
+  const idInput = tree.root.findByProps({ placeholder: 'Email or Username' });
+  await ReactTestRenderer.act(async () => {
+    idInput.props.onChangeText('baduser');
+    pwInputAfter.props.onChangeText('WrongPass1');
+  });
+  mockAuthValue.login.mockRejectedValueOnce({
+    response: { data: { message: 'Invalid email/username or password.' } },
+  });
+  await ReactTestRenderer.act(async () => {
+    await signInBtn.props.onPress();
+  });
+  expect(collectVisibleText(tree)).toContain('Invalid email/username or password.');
+
+  // 4. Toggle Remember Me off and sign in cleanly
+  const rememberBtn = tree.root.findByProps({ accessibilityRole: 'checkbox' });
+  await ReactTestRenderer.act(async () => {
+    rememberBtn.props.onPress();
+  });
+  mockAuthValue.login.mockResolvedValueOnce({ id: 'u1' });
+  await ReactTestRenderer.act(async () => {
+    await signInBtn.props.onPress();
+  });
+  expect(mockAuthValue.login).toHaveBeenLastCalledWith({
+    identifier: 'baduser',
+    password: 'WrongPass1',
+    rememberMe: false,
+  });
+
+  // 5. Register navigation
+  const registerBtn = tree.root.findByProps({ accessibilityLabel: 'Register' });
+  await ReactTestRenderer.act(async () => {
+    registerBtn.props.onPress();
+  });
+  expect(mockNavigation.navigate).toHaveBeenCalledWith('Register');
+
+  await ReactTestRenderer.act(async () => {
+    tree.unmount();
+  });
+});
+
+test('RegisterScreen renders redesigned UI and validates inputs', async () => {
+  mockAuthValue.register.mockReset();
+  mockNavigation.navigate.mockReset();
+  mockNavigation.goBack.mockReset();
+
+  let tree;
+  await ReactTestRenderer.act(async () => {
+    tree = renderWithProviders(<RegisterScreen navigation={mockNavigation} />);
+  });
+
+  const regText = collectVisibleText(tree);
+  expect(regText).toContain('PulseChat');
+  expect(regText).toContain('Join • Connect • Chat');
+  expect(regText).toContain('Create Account ✨');
+  expect(regText).toContain('Secure & Encrypted');
+
+  // Empty validation
+  const registerBtn = tree.root.findByProps({ accessibilityLabel: 'Register' });
+  await ReactTestRenderer.act(async () => {
+    registerBtn.props.onPress();
+  });
+  expect(mockAuthValue.register).not.toHaveBeenCalled();
+  expect(collectVisibleText(tree)).toContain('Full name must be at least 2 characters.');
+
+  // Password visibility toggle
+  const pwInputBefore = tree.root.findByProps({ placeholder: 'At least 8 characters' });
+  expect(pwInputBefore.props.secureTextEntry).toBe(true);
+  const toggleBtn = tree.root.findByProps({
+    accessibilityLabel: 'Toggle register password visibility',
+  });
+  await ReactTestRenderer.act(async () => {
+    toggleBtn.props.onPress();
+  });
+  const pwInputAfter = tree.root.findByProps({ placeholder: 'At least 8 characters' });
+  expect(pwInputAfter.props.secureTextEntry).toBe(false);
+
+  // Back navigation and Sign In link
+  const backBtn = tree.root.findByProps({ accessibilityLabel: 'Go back' });
+  await ReactTestRenderer.act(async () => {
+    backBtn.props.onPress();
+  });
+  expect(mockNavigation.goBack).toHaveBeenCalled();
+
+  const signInLink = tree.root.findByProps({ accessibilityLabel: 'Sign In' });
+  await ReactTestRenderer.act(async () => {
+    signInLink.props.onPress();
+  });
+  expect(mockNavigation.navigate).toHaveBeenCalledWith('Login');
+
+  await ReactTestRenderer.act(async () => {
+    tree.unmount();
   });
 });
 
@@ -301,6 +432,84 @@ test('ConversationScreen renders Message Request banner, suggestions, and Accept
   expect(text).toContain('Wants to send you a message');
   expect(text).toContain('Delete');
   expect(text).toContain('Accept');
+  await ReactTestRenderer.act(async () => {
+    tree.unmount();
+  });
+});
+
+test('ConversationScreen avoids duplicate username subtitle and renders composer cleanly for accepted direct chat', async () => {
+  const { fetchConversationById } = require('../src/services/chatService');
+  fetchConversationById.mockResolvedValueOnce({
+    id: 'c2',
+    type: 'direct',
+    requestStatus: 'accepted',
+    isIncomingRequest: false,
+    isOutgoingRequest: false,
+    unreadCount: 0,
+    otherParticipant: {
+      id: 'u3',
+      fullName: 'alpha_1798030788869',
+      username: 'alpha_1798030788869',
+      avatar: '',
+      isOnline: false,
+    },
+    rewardProgress: {
+      targetPerUser: 10,
+      youCount: 0,
+      otherCount: 1,
+      remainingChats: 19,
+      bonusPoints: 10,
+      isEligible: false,
+      isClaimed: false,
+    },
+  });
+
+  let tree;
+  await ReactTestRenderer.act(async () => {
+    tree = renderWithProviders(
+      <ConversationScreen
+        navigation={mockNavigation}
+        route={{
+          params: {
+            conversationId: 'c2',
+            initialConversation: {
+              id: 'c2',
+              type: 'direct',
+              requestStatus: 'accepted',
+              otherParticipant: {
+                id: 'u3',
+                fullName: 'alpha_1798030788869',
+                username: 'alpha_1798030788869',
+                avatar: '',
+                isOnline: false,
+              },
+              rewardProgress: {
+                targetPerUser: 10,
+                youCount: 0,
+                otherCount: 1,
+                remainingChats: 19,
+                bonusPoints: 10,
+                isEligible: false,
+                isClaimed: false,
+              },
+            },
+          },
+        }}
+      />
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  const text = collectVisibleText(tree);
+  const occurrences = text.split('alpha_1798030788869').length - 1;
+  // Appears once in ChatHeader title and once in RewardProgress (@username), never duplicated as header subtitle
+  expect(occurrences).toBe(2);
+  expect(text).toContain('alpha_1798030788869 | Offline');
+  expect(text).toContain('Say hi! 👋');
+  expect(text).toContain('Start your conversation.');
+  expect(text).toContain('19 more chats to earn 10 Pts');
+  expect(text).toContain('Complete 10 chats each to unlock bonus');
+  expect(text).not.toContain('Wants to send you a message');
   await ReactTestRenderer.act(async () => {
     tree.unmount();
   });

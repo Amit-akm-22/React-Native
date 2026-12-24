@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -10,9 +10,15 @@ export default function RewardProgress({
   onClaimBonus,
 }) {
   const { colors } = useTheme();
+  const [bannerSize, setBannerSize] = useState({ width: 0, height: 0 });
   const target = rewardProgress?.targetPerUser || 10;
   const youCount = Math.min(target, rewardProgress?.youCount || 0);
-  const otherCount = Math.min(target, rewardProgress?.otherCount || 1);
+  const otherCount = Math.min(
+    target,
+    typeof rewardProgress?.otherCount === 'number'
+      ? rewardProgress.otherCount
+      : 0
+  );
   const remaining =
     typeof rewardProgress?.remainingChats === 'number'
       ? rewardProgress.remainingChats
@@ -56,51 +62,79 @@ export default function RewardProgress({
         },
       ]}
     >
-      <View style={styles.banner}>
-        <Svg
-          width="100%"
-          height="100%"
-          style={StyleSheet.absoluteFill}
-          preserveAspectRatio="none"
-        >
-          <Defs>
-            <LinearGradient id="rewardGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <Stop offset="0%" stopColor={colors.bannerDarkBlue} />
-              <Stop offset="100%" stopColor={colors.bannerBrightBlue} />
-            </LinearGradient>
-          </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#rewardGrad)" />
-        </Svg>
+      <View
+        onLayout={(e) => {
+          const { width, height } = e.nativeEvent.layout;
+          const roundedW = Math.ceil(width);
+          const roundedH = Math.ceil(height);
+          if (
+            roundedW > 0 &&
+            roundedH > 0 &&
+            (bannerSize.width !== roundedW || bannerSize.height !== roundedH)
+          ) {
+            setBannerSize({ width: roundedW, height: roundedH });
+          }
+        }}
+        style={[
+          styles.banner,
+          { backgroundColor: colors.bannerDarkBlue },
+        ]}
+      >
+        {bannerSize.width > 0 && bannerSize.height > 0 ? (
+          <View pointerEvents="none" style={styles.svgWrap}>
+            <Svg
+              width={bannerSize.width + 4}
+              height={bannerSize.height + 4}
+              viewBox={`0 0 ${bannerSize.width + 4} ${bannerSize.height + 4}`}
+            >
+              <Defs>
+                <LinearGradient id="rewardGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <Stop offset="0%" stopColor={colors.bannerDarkBlue} />
+                  <Stop offset="100%" stopColor={colors.bannerBrightBlue} />
+                </LinearGradient>
+              </Defs>
+              <Rect
+                x="0"
+                y="0"
+                width={bannerSize.width + 4}
+                height={bannerSize.height + 4}
+                fill="url(#rewardGrad)"
+              />
+            </Svg>
+          </View>
+        ) : null}
 
-        <View style={[styles.goldCoin, { backgroundColor: colors.rewardGold }]}>
-          <Icon name="star" size={18} color="#92400E" />
+        <View style={styles.bannerContent}>
+          <View style={[styles.goldCoin, { backgroundColor: colors.rewardGold }]}>
+            <Icon name="star" size={18} color="#92400E" />
+          </View>
+
+          <View style={styles.bannerTextWrap}>
+            <Text numberOfLines={1} style={styles.bannerTitle}>
+              {bannerHeadline}
+            </Text>
+            <Text numberOfLines={2} style={styles.bannerSubtitle}>
+              Complete {target} chats each to unlock bonus
+            </Text>
+          </View>
+
+          <Pressable
+            onPress={handlePressBonus}
+            style={[
+              styles.bonusPill,
+              {
+                backgroundColor: isClaimed
+                  ? '#475569'
+                  : colors.successGreen,
+                opacity: isEligible || isClaimed ? 1 : 0.92,
+              },
+            ]}
+          >
+            <Text style={styles.bonusPillText}>
+              {isClaimed ? 'Claimed' : `+${bonusPoints} Pts`}
+            </Text>
+          </Pressable>
         </View>
-
-        <View style={styles.bannerTextWrap}>
-          <Text numberOfLines={1} style={styles.bannerTitle}>
-            {bannerHeadline}
-          </Text>
-          <Text numberOfLines={1} style={styles.bannerSubtitle}>
-            Complete {target} chats each to unlock bonus
-          </Text>
-        </View>
-
-        <Pressable
-          onPress={handlePressBonus}
-          style={[
-            styles.bonusPill,
-            {
-              backgroundColor: isClaimed
-                ? '#475569'
-                : colors.successGreen,
-              opacity: isEligible || isClaimed ? 1 : 0.92,
-            },
-          ]}
-        >
-          <Text style={styles.bonusPillText}>
-            {isClaimed ? 'Claimed' : `+${bonusPoints} Pts`}
-          </Text>
-        </Pressable>
       </View>
 
       <View
@@ -164,7 +198,7 @@ const styles = StyleSheet.create({
   wrapper: {
     marginHorizontal: 14,
     marginTop: 10,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     overflow: 'hidden',
     elevation: 3,
@@ -173,16 +207,26 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
   },
   banner: {
+    position: 'relative',
+  },
+  svgWrap: {
+    position: 'absolute',
+    top: -2,
+    left: -2,
+    right: -2,
+    bottom: -2,
+  },
+  bannerContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    paddingHorizontal: 13,
+    paddingVertical: 13,
     gap: 10,
   },
   goldCoin: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     borderWidth: 2,
     borderColor: '#FDE68A',
     alignItems: 'center',
@@ -190,15 +234,18 @@ const styles = StyleSheet.create({
   },
   bannerTextWrap: {
     flex: 1,
+    minWidth: 0,
   },
   bannerTitle: {
     color: '#FFFFFF',
     fontSize: 13.5,
     fontWeight: '800',
+    lineHeight: 18,
   },
   bannerSubtitle: {
     color: '#DCEAFF',
     fontSize: 11,
+    lineHeight: 15,
     marginTop: 2,
   },
   bonusPill: {

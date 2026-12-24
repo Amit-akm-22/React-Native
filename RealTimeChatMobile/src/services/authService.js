@@ -9,11 +9,11 @@ import {
   saveAuthTokens,
 } from './storageService';
 
-export async function loginUser({ identifier, password }) {
+export async function loginUser({ identifier, password, rememberMe = true }) {
   const response = await api.post('/auth/login', {
     identifier: identifier.trim(),
     password,
-    rememberMe: true,
+    rememberMe: Boolean(rememberMe),
   });
 
   const payload = response.data?.data || response.data || {};
@@ -21,10 +21,14 @@ export async function loginUser({ identifier, password }) {
   const refreshToken = extractRefreshCookie(response.headers) || '';
   const user = normalizeUser(payload.user);
 
-  await saveAuthTokens({
-    accessToken,
-    refreshToken,
-  });
+  if (rememberMe) {
+    await saveAuthTokens({
+      accessToken,
+      refreshToken,
+    });
+  } else {
+    await clearAuthTokens();
+  }
   setInMemoryAccessToken(accessToken);
   return { user, accessToken, refreshToken };
 }

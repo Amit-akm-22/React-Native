@@ -89,9 +89,10 @@ export default function ConversationSuggestions({
 
 const styles = StyleSheet.create({
   card: {
-    marginHorizontal: 24,
-    marginTop: 14,
-    borderRadius: 16,
+    marginHorizontal: 14,
+    marginTop: 10,
+    marginBottom: 8,
+    borderRadius: 18,
     borderWidth: 1,
     padding: 14,
     elevation: 3,
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   bubbleIconBox: {
     width: 34,
@@ -128,28 +129,31 @@ const styles = StyleSheet.create({
   },
   gridRow: {
     flexDirection: 'row',
+    alignItems: 'stretch',
     gap: 8,
   },
   suggestionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 13,
-    paddingHorizontal: 8,
-    paddingVertical: 9,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
     gap: 7,
   },
   halfBtn: {
     flex: 1,
-    minHeight: 50,
+    minHeight: 58,
   },
   fullBtn: {
     width: '100%',
-    minHeight: 46,
+    minHeight: 50,
+    borderRadius: 22,
+    paddingHorizontal: 12,
   },
   emojiBox: {
-    width: 26,
-    height: 26,
-    borderRadius: 7,
+    width: 28,
+    height: 28,
+    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -158,9 +162,10 @@ const styles = StyleSheet.create({
   },
   suggestionText: {
     flex: 1,
+    flexShrink: 1,
     color: '#FFFFFF',
     fontSize: 11.5,
     fontWeight: '700',
-    lineHeight: 15,
+    lineHeight: 15.5,
   },
 });
