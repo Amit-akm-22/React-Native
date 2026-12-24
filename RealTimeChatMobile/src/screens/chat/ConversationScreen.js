@@ -3,6 +3,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -250,7 +251,12 @@ export default function ConversationScreen({ route, navigation }) {
 
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior="padding"
+        behavior={
+          Platform.OS === 'ios' ||
+          (Platform.OS === 'android' && Number(Platform.Version) >= 35)
+            ? 'padding'
+            : undefined
+        }
       >
         <View style={[styles.flex, { backgroundColor: canvasBg }]}>
           <ChatDoodleBackground isDark={isDark} />

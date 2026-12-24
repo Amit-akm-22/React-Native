@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StatusBar,
@@ -15,6 +16,7 @@ import GradientSignInButton from '../../components/auth/GradientSignInButton';
 import LoginDecorativeFooter from '../../components/auth/LoginDecorativeFooter';
 import LoginHero from '../../components/auth/LoginHero';
 import { useAuth } from '../../hooks/useAuth';
+import { useKeyboardSpacer } from '../../hooks/useKeyboardSpacer';
 import { useTheme } from '../../hooks/useTheme';
 import { extractErrorMessage } from '../../services/api';
 import { validateRegisterForm } from '../../utils/validators';
@@ -23,12 +25,6 @@ export default function RegisterScreen({ navigation }) {
   const { isDark, colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { register } = useAuth();
-
-  const usernameRef = useRef(null);
-  const emailRef = useRef(null);
-  const passwordRef = useRef(null);
-  const confirmPasswordRef = useRef(null);
-  const referralCodeRef = useRef(null);
 
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
@@ -40,6 +36,7 @@ export default function RegisterScreen({ navigation }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [apiError, setApiError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const keyboardSpacer = useKeyboardSpacer();
 
   const pageBg = isDark ? colors.mainBg : '#F3F7FF';
   const cardBg = isDark ? colors.cardBg : '#FFFFFF';
@@ -96,12 +93,15 @@ export default function RegisterScreen({ navigation }) {
         translucent
       />
 
-      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <ScrollView
           style={styles.flex}
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: Math.max(insets.bottom + 18, 28) },
+            { paddingBottom: Math.max(insets.bottom + 18, keyboardSpacer + 28) },
           ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -151,13 +151,10 @@ export default function RegisterScreen({ navigation }) {
                 clearFieldError('fullName');
               }}
               placeholder="e.g. Puni translator"
-              returnKeyType="next"
-              onSubmitEditing={() => usernameRef.current?.focus()}
               error={fieldErrors.fullName}
             />
 
             <AuthInputField
-              ref={usernameRef}
               label="Username"
               icon="at"
               value={username}
@@ -167,13 +164,10 @@ export default function RegisterScreen({ navigation }) {
               }}
               placeholder="e.g. punitrubng"
               autoCapitalize="none"
-              returnKeyType="next"
-              onSubmitEditing={() => emailRef.current?.focus()}
               error={fieldErrors.username}
             />
 
             <AuthInputField
-              ref={emailRef}
               label="Email"
               icon="email-outline"
               value={email}
@@ -184,13 +178,10 @@ export default function RegisterScreen({ navigation }) {
               placeholder="you@example.com"
               keyboardType="email-address"
               autoCapitalize="none"
-              returnKeyType="next"
-              onSubmitEditing={() => passwordRef.current?.focus()}
               error={fieldErrors.email}
             />
 
             <AuthInputField
-              ref={passwordRef}
               label="Password"
               icon="lock-outline"
               value={password}
@@ -204,13 +195,10 @@ export default function RegisterScreen({ navigation }) {
               rightIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
               rightAccessibilityLabel="Toggle register password visibility"
               onRightPress={() => setShowPassword((prev) => !prev)}
-              returnKeyType="next"
-              onSubmitEditing={() => confirmPasswordRef.current?.focus()}
               error={fieldErrors.password}
             />
 
             <AuthInputField
-              ref={confirmPasswordRef}
               label="Confirm Password"
               icon="lock-check-outline"
               value={confirmPassword}
@@ -221,13 +209,10 @@ export default function RegisterScreen({ navigation }) {
               placeholder="Re-enter password"
               secureTextEntry={!showPassword}
               autoCapitalize="none"
-              returnKeyType="next"
-              onSubmitEditing={() => referralCodeRef.current?.focus()}
               error={fieldErrors.confirmPassword}
             />
 
             <AuthInputField
-              ref={referralCodeRef}
               label="Referral Code (Optional)"
               icon="gift-outline"
               value={referralCode}

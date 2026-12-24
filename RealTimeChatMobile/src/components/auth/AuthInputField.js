@@ -58,10 +58,11 @@ const AuthInputField = forwardRef(function AuthInputField(
             backgroundColor: focused ? inputBgFocused : inputBgDefault,
             borderColor,
           },
-          focused && !error && styles.inputFocused,
         ]}
       >
-        <Icon name={icon} size={20} color={iconColor} />
+        <View pointerEvents="none">
+          <Icon name={icon} size={20} color={iconColor} />
+        </View>
         <TextInput
           ref={ref}
           placeholderTextColor={placeholderColor}
@@ -111,24 +112,18 @@ const styles = StyleSheet.create({
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1.2,
+    borderWidth: 1.4,
     borderRadius: 16,
     paddingHorizontal: 14,
     height: 54,
     gap: 10,
   },
-  inputFocused: {
-    borderWidth: 1.6,
-    shadowColor: '#0866F5',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 2,
-  },
   input: {
     flex: 1,
+    height: '100%',
     fontSize: 14.5,
     paddingVertical: 0,
+    textAlignVertical: 'center',
   },
   errorText: {
     color: '#E53952',

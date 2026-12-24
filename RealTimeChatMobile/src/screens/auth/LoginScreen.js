@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StatusBar,
@@ -15,6 +16,7 @@ import GradientSignInButton from '../../components/auth/GradientSignInButton';
 import LoginDecorativeFooter from '../../components/auth/LoginDecorativeFooter';
 import LoginHero from '../../components/auth/LoginHero';
 import { useAuth } from '../../hooks/useAuth';
+import { useKeyboardSpacer } from '../../hooks/useKeyboardSpacer';
 import { useTheme } from '../../hooks/useTheme';
 import { extractErrorMessage } from '../../services/api';
 import { validateLoginForm } from '../../utils/validators';
@@ -24,8 +26,6 @@ export default function LoginScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { login, sessionNotice, clearSessionNotice } = useAuth();
 
-  const passwordInputRef = useRef(null);
-
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -33,6 +33,7 @@ export default function LoginScreen({ navigation }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [apiError, setApiError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const keyboardSpacer = useKeyboardSpacer();
 
   const pageBg = isDark ? colors.mainBg : '#F3F7FF';
   const cardBg = isDark ? colors.cardBg : '#FFFFFF';
@@ -73,12 +74,15 @@ export default function LoginScreen({ navigation }) {
         translucent
       />
 
-      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <ScrollView
           style={styles.flex}
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: Math.max(insets.bottom + 18, 28) },
+            { paddingBottom: Math.max(insets.bottom + 18, keyboardSpacer + 28) },
           ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -147,13 +151,10 @@ export default function LoginScreen({ navigation }) {
               }}
               placeholder="Email or Username"
               autoCapitalize="none"
-              returnKeyType="next"
-              onSubmitEditing={() => passwordInputRef.current?.focus()}
               error={fieldErrors.identifier}
             />
 
             <AuthInputField
-              ref={passwordInputRef}
               label="Password"
               icon="lock-outline"
               value={password}

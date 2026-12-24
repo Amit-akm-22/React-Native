@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { KeyboardAvoidingView, Platform, Text } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { ThemeContext } from '../src/context/ThemeContext';
 import { AuthContext } from '../src/context/AuthContext';
@@ -360,6 +360,27 @@ test('RegisterScreen renders redesigned UI and validates inputs', async () => {
   await ReactTestRenderer.act(async () => {
     tree.unmount();
   });
+});
+
+test('Auth screens disable Android KeyboardAvoidingView padding to avoid adjustResize double-jump', async () => {
+  const originalOs = Platform.OS;
+  Platform.OS = 'android';
+  let loginTree;
+  let regTree;
+  try {
+    await ReactTestRenderer.act(async () => {
+      loginTree = renderWithProviders(<LoginScreen navigation={mockNavigation} />);
+      regTree = renderWithProviders(<RegisterScreen navigation={mockNavigation} />);
+    });
+    expect(loginTree.root.findByType(KeyboardAvoidingView).props.behavior).toBeUndefined();
+    expect(regTree.root.findByType(KeyboardAvoidingView).props.behavior).toBeUndefined();
+  } finally {
+    await ReactTestRenderer.act(async () => {
+      loginTree?.unmount();
+      regTree?.unmount();
+    });
+    Platform.OS = originalOs;
+  }
 });
 
 test('ChatDashboardScreen renders all reference sections', async () => {
