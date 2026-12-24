@@ -1,68 +1,107 @@
-# RealTimeChatMobile (React Native CLI Android App)
+<div align="center">
+  <img src="../.github/assets/pulsechat-hero.svg" alt="PulseChat Android App" width="100%" />
 
-Production-quality Real-Time Chat Android application built with React Native CLI (`0.89.1`, JavaScript) connected to a Node.js + Express + MongoDB + Mongoose + Socket.IO backend.
+  <br />
+  <br />
 
-## Architecture
+  [![Build Android APK](https://github.com/Amit-akm-22/React-Native/actions/workflows/android-apk.yml/badge.svg)](https://github.com/Amit-akm-22/React-Native/actions/workflows/android-apk.yml)
+  ![React Native CLI](https://img.shields.io/badge/React_Native_CLI-0.89.1-0866F5?style=flat-square&logo=react&logoColor=white)
+  ![JavaScript](https://img.shields.io/badge/Language-JavaScript-F6B923?style=flat-square&logo=javascript&logoColor=17243A)
+  ![Socket.IO](https://img.shields.io/badge/Socket.IO_Client-4.8.4-101D3A?style=flat-square&logo=socketdotio&logoColor=white)
+</div>
 
-- `src/styles/`: Light/dark theme tokens (`colors.js`, `spacing.js`, `typography.js`)
-- `src/services/`: Axios REST client with single-flight JWT refresh token rotation (`api.js`), secure Android Keystore token persistence (`storageService.js` via `react-native-keychain`), and modular domain APIs (`authService`, `userService`, `chatService`, `requestService`, `roomService`)
-- `src/context/` & `src/hooks/`: `ThemeContext`, `AuthContext`, `SocketContext`, and `useChat`
-- `src/components/`: Modular UI components matching the reference screenshots (`AppHeader`, `Avatar`, `CommunitySearch`, `CommunityStats`, `QuickActionCards`, `ReferralCard`, `ChatTabs`, `ChatFilters`, `ConversationItem`, `BottomNavigation`, `ChatHeader`, `RewardProgress`, `ConversationSuggestions`, `MessageRequestActions`, `MessageBubble`, `MessageList`, `MessageInput`)
-- `src/screens/`: `LoginScreen`, `RegisterScreen`, `ChatDashboardScreen`, `ConversationScreen`, `UsersScreen`, `RoomsScreen`, `ProfileScreen`, and bottom navigation destination tabs (`Home`, `Tasks`, `Promote`, `Social`, `LeaderBoard`)
+<img src="../.github/assets/wave-divider.svg" alt="" width="100%" />
 
-## Cloud APK Builds (Zero Local NDK / CMake Required)
+## Core Capabilities
 
-### Option A: GitHub Actions (Pure React Native CLI, Free Cloud Build)
+<table width="100%">
+  <tr>
+    <td align="center" width="25%">
+      <img src="../.github/assets/icon-3d-chat.svg" width="50" height="50" alt="3D Chat Icon" /><br />
+      <strong>Chat Dashboard</strong><br />
+      <sub>Community search, stats, filters, tabs &amp; light/dark theme</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="../.github/assets/icon-3d-trophy.svg" width="50" height="50" alt="3D Requests Icon" /><br />
+      <strong>Message Requests</strong><br />
+      <sub>Reward tracker, quick prompts, Accept &amp; Delete actions</sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="../.github/assets/icon-3d-shield.svg" width="50" height="50" alt="3D Keychain Icon" /><br />
+      <strong>Secure Auth</strong><br />
+      <sub>Single-flight JWT rotation stored in <code>react-native-keychain</code></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="../.github/assets/icon-3d-bolt.svg" width="50" height="50" alt="3D Realtime Icon" /><br />
+      <strong>Live Events</strong><br />
+      <sub>Typing indicators, online users &amp; message receipts</sub>
+    </td>
+  </tr>
+</table>
 
-1. Push the repository to GitHub (the workflow file is at `../.github/workflows/android-apk.yml`).
-2. Open the **Actions** tab → **Build Android APK** → **Run workflow** (or push changes in `RealTimeChatMobile/`).
-3. Download **`RealTimeChat-debug-apk`** or **`RealTimeChat-release-apk`** from the workflow run artifacts.
+<img src="../.github/assets/wave-divider.svg" alt="" width="100%" />
 
-### Option B: EAS Build Cloud
+## Project Structure
 
-Configured via [eas.json](eas.json) (without adding any `expo` runtime dependency to `package.json`):
-
-```bash
-cd RealTimeChatMobile
-npx eas-cli login
-npx eas-cli init
-npx eas-cli build --platform android --profile preview
+```text
+RealTimeChatMobile/
+├── src/
+│   ├── assets/images/        # App logo assets (login-logo.png)
+│   ├── components/           # auth/, chat/, common/, dashboard/, navigation/
+│   ├── context/ & hooks/     # AuthContext, SocketContext, ThemeContext, useChat, useKeyboardSpacer
+│   ├── navigation/           # AppNavigator, AuthNavigator, MainNavigator
+│   ├── screens/              # Login, Register, ChatDashboard, Conversation, Users, Rooms, Profile
+│   ├── services/             # Axios JWT client, Keychain storage, REST services
+│   └── styles/ & utils/      # Theme palettes, date formatters, validators, constants
+└── __tests__/                # Jest UI & integration unit tests
 ```
 
-Download the generated `.apk` from the EAS build link when complete.
+<img src="../.github/assets/wave-divider.svg" alt="" width="100%" />
 
-## Testing on Your Physical Android Phone via USB Debugging
+## Builds &amp; Commands
 
-1. On your Android phone: enable **Settings → Developer options → USB debugging** and connect via USB cable.
-2. Verify ADB sees your phone (accept the RSA fingerprint prompt on the phone screen):
-   ```powershell
-   & "$env:ANDROID_HOME\platform-tools\adb.exe" devices -l
-   ```
-3. Install the downloaded cloud APK onto your phone:
-   ```powershell
-   & "$env:ANDROID_HOME\platform-tools\adb.exe" install -r path\to\app-debug.apk
-   ```
-4. Start the PulseChat backend (`../Real-Time Chat Website/backend`) and forward port `5001` (plus `8081` for Metro) over USB:
-   ```powershell
-   & "$env:ANDROID_HOME\platform-tools\adb.exe" reverse tcp:5001 tcp:5001
-   & "$env:ANDROID_HOME\platform-tools\adb.exe" reverse tcp:8081 tcp:8081
-   ```
-   - In `__DEV__` builds, the app defaults to `http://127.0.0.1:5001` (routed through `adb reverse`).
-   - For production release APKs, set `PRODUCTION_HOST` in `src/utils/constants.js` to your Render HTTPS URL.
+<details open>
+<summary><strong>Cloud Release APK (GitHub Actions — Zero Local NDK Needed)</strong></summary>
 
-## Local Gradle APK Commands (Optional — Requires Local NDK 28.2 & CMake)
+1. Configure repository secrets in **Settings → Secrets and variables → Actions**:
+   `MYAPP_UPLOAD_KEYSTORE_BASE64`, `MYAPP_UPLOAD_STORE_PASSWORD`, `MYAPP_UPLOAD_KEY_ALIAS`, `MYAPP_UPLOAD_KEY_PASSWORD`.
+2. Push changes in `RealTimeChatMobile/` to `main` (or trigger **Actions → Build Android APK**).
+3. Download **`RealTimeChat-release-apk`** (`app-release.apk`). Release builds bundle JS internally (`assets/index.android.bundle`) and target `https://pulsechat-backend-ympl.onrender.com`.
 
-```bash
-cd RealTimeChatMobile/android
-./gradlew assembleDebug     # -> android/app/build/outputs/apk/debug/app-debug.apk
-./gradlew assembleRelease   # -> android/app/build/outputs/apk/release/app-release.apk
+</details>
+
+<details>
+<summary><strong>USB Local Debugging (Physical Android Device)</strong></summary>
+
+```powershell
+# Verify device & forward Metro (8081) + local backend (5001)
+adb devices -l
+adb reverse tcp:8081 tcp:8081
+adb reverse tcp:5001 tcp:5001
+
+# Install & start Metro
+adb install -r path\to\app-debug.apk
+npm start
 ```
 
-Configure release signing via user-level `~/.gradle/gradle.properties` (`MYAPP_UPLOAD_STORE_FILE`, `MYAPP_UPLOAD_KEY_ALIAS`, `MYAPP_UPLOAD_STORE_PASSWORD`, `MYAPP_UPLOAD_KEY_PASSWORD`) or GitHub Actions Secrets (`MYAPP_UPLOAD_KEYSTORE_BASE64`, `MYAPP_UPLOAD_STORE_PASSWORD`, `MYAPP_UPLOAD_KEY_ALIAS`, `MYAPP_UPLOAD_KEY_PASSWORD`). Release builds fail clearly if signing credentials are missing.
+</details>
 
-## Tests & Lint
+<details>
+<summary><strong>Tests, Lint &amp; Local Gradle</strong></summary>
 
-```bash
-npm test
-npm run lint
+```powershell
+npm test        # Run Jest unit tests
+npm run lint    # Run ESLint across project
+
+# Optional local APK builds (requires Android SDK, NDK 28.2 & JDK 17)
+cd android
+./gradlew assembleDebug
+./gradlew assembleRelease
 ```
+
+</details>
+
+<div align="center">
+  <img src="../.github/assets/wave-divider.svg" alt="" width="100%" />
+  <sub><strong>RealTimeChatMobile</strong> • React Native CLI Android Client</sub>
+</div>

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 176" width="100%" height="176" role="img" aria-label="PulseChat Architecture and Real-Time Data Flow">
+  <defs>
+    <linearGradient id="panelBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0A1633" />
+      <stop offset="100%" stop-color="#0F224D" />
+    </linearGradient>
+    <linearGradient id="cardSurface" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#162D61" />
+      <stop offset="100%" stop-color="#10214A" />
+    </linearGradient>
+    <linearGradient id="blueAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0878F9" />
+      <stop offset="100%" stop-color="#19BFFF" />
+    </linearGradient>
+    <linearGradient id="greenAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#20A86B" />
+      <stop offset="100%" stop-color="#34D399" />
+    </linearGradient>
+    <linearGradient id="goldAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F6B923" />
+      <stop offset="100%" stop-color="#FDE047" />
+    </linearGradient>
+    <filter id="nodeShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#020817" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="860" height="176" rx="18" fill="url(#panelBg)" stroke="#243E78" stroke-width="1.2" />
+
+  <!-- Animated flow conduits -->
+  <line x1="258" y1="88" x2="314" y2="88" stroke="#38BDF8" stroke-width="2" stroke-opacity="0.4" stroke-dasharray="5 5" />
+  <line x1="546" y1="88" x2="602" y2="88" stroke="#34D399" stroke-width="2" stroke-opacity="0.4" stroke-dasharray="5 5" />
+
+  <!-- Moving data packets -->
+  <circle cy="88" r="4" fill="#38BDF8">
+    <animate attributeName="cx" values="258;314;258" dur="2.2s" repeatCount="indefinite" />
+  </circle>
+  <circle cy="88" r="4" fill="#34D399">
+    <animate attributeName="cx" values="546;602;546" dur="2.2s" begin="0.4s" repeatCount="indefinite" />
+  </circle>
+
+  <!-- Node 1: Mobile App -->
+  <g filter="url(#nodeShadow)" transform="translate(26, 26)">
+    <rect x="0" y="0" width="232" height="124" rx="14" fill="url(#cardSurface)" stroke="#2B4B8E" stroke-width="1.2" />
+    <rect x="0" y="0" width="232" height="5" rx="2.5" fill="url(#blueAccent)" />
+    <text x="18" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Android Client</text>
+    <text x="18" y="54" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#93C5FD">React Native CLI 0.89.1</text>
+    <rect x="18" y="70" width="196" height="36" rx="8" fill="#0B1738" fill-opacity="0.65" stroke="#1E3A8A" stroke-width="1" />
+    <text x="116" y="92" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#E0F2FE">Keychain • Socket.IO Client</text>
+  </g>
+
+  <!-- Node 2: Backend Server -->
+  <g filter="url(#nodeShadow)" transform="translate(314, 26)">
+    <rect x="0" y="0" width="232" height="124" rx="14" fill="url(#cardSurface)" stroke="#2B4B8E" stroke-width="1.2" />
+    <rect x="0" y="0" width="232" height="5" rx="2.5" fill="url(#greenAccent)" />
+    <circle cx="208" cy="28" r="4" fill="#20A86B">
+      <animate attributeName="opacity" values="1;0.3;1" dur="1.8s" repeatCount="indefinite" />
+    </circle>
+    <text x="18" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">Express + Socket.IO</text>
+    <text x="18" y="54" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#86EFAC">Node.js API on Render HTTPS</text>
+    <rect x="18" y="70" width="196" height="36" rx="8" fill="#0B1738" fill-opacity="0.65" stroke="#14532D" stroke-width="1" />
+    <text x="116" y="92" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#DCFCE7">JWT Rotation • /api/health</text>
+  </g>
+
+  <!-- Node 3: Database + Cloud CI -->
+  <g filter="url(#nodeShadow)" transform="translate(602, 26)">
+    <rect x="0" y="0" width="232" height="124" rx="14" fill="url(#cardSurface)" stroke="#2B4B8E" stroke-width="1.2" />
+    <rect x="0" y="0" width="232" height="5" rx="2.5" fill="url(#goldAccent)" />
+    <text x="18" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">MongoDB &amp; Cloud CI</text>
+    <text x="18" y="54" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#FDE68A">Atlas Persistence + GitHub CI</text>
+    <rect x="18" y="70" width="196" height="36" rx="8" fill="#0B1738" fill-opacity="0.65" stroke="#78350F" stroke-width="1" />
+    <text x="116" y="92" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#FEF3C7">Signed APK • Mongoose</text>
+  </g>
+</svg>

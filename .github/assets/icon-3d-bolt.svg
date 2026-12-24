@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="3D Real-Time Bolt Icon">
+  <defs>
+    <radialGradient id="bOrb" cx="35%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="55%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#0C4A6E" />
+    </radialGradient>
+    <linearGradient id="bBolt" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#FEF08A" />
+      <stop offset="55%" stop-color="#F6B923" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+    <filter id="bShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#0284C7" flood-opacity="0.4" />
+    </filter>
+  </defs>
+
+  <!-- Live sonar pulse rings -->
+  <circle cx="32" cy="31" r="20" fill="none" stroke="#38BDF8" stroke-width="1.6">
+    <animate attributeName="r" values="20;30" dur="2.2s" repeatCount="indefinite" />
+    <animate attributeName="opacity" values="0.7;0" dur="2.2s" repeatCount="indefinite" />
+  </circle>
+
+  <g filter="url(#bShadow)">
+    <animateTransform attributeName="transform" type="translate" values="0 0; 0 -2.5; 0 0" dur="2.8s" repeatCount="indefinite" />
+    <circle cx="32" cy="31" r="22" fill="url(#bOrb)" stroke="#BAE6FD" stroke-width="1.3" />
+    <ellipse cx="24" cy="19" rx="9" ry="4" fill="#FFFFFF" fill-opacity="0.32" transform="rotate(-24 24 19)" />
+    <path d="M35 15 L22 33 H31 L28 47 L42 29 H33 Z" fill="url(#bBolt)" stroke="#FFFBEB" stroke-width="1" stroke-linejoin="round" />
+  </g>
+</svg>

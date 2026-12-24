@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="3D Security Shield Icon">
+  <defs>
+    <linearGradient id="sRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6EE7B7" />
+      <stop offset="50%" stop-color="#20A86B" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+    <linearGradient id="sBody" x1="15%" y1="10%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="55%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#064E3B" />
+    </linearGradient>
+    <linearGradient id="sShine" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.42" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <clipPath id="sClip">
+      <path d="M32 6 L53 14 V30 C53 43.5 43.8 53.5 32 58 C20.2 53.5 11 43.5 11 30 V14 Z" />
+    </clipPath>
+    <filter id="sShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#059669" flood-opacity="0.38" />
+    </filter>
+  </defs>
+
+  <ellipse cx="32" cy="59" rx="14" ry="2.8" fill="#10B981" fill-opacity="0.18">
+    <animate attributeName="rx" values="14;11;14" dur="3.4s" repeatCount="indefinite" />
+  </ellipse>
+
+  <g filter="url(#sShadow)">
+    <animateTransform attributeName="transform" type="translate" values="0 0; 0 -2.5; 0 0" dur="3.4s" repeatCount="indefinite" />
+    <path d="M32 6 L53 14 V30 C53 43.5 43.8 53.5 32 58 C20.2 53.5 11 43.5 11 30 V14 Z" fill="url(#sRim)" />
+    <path d="M32 9.5 L49.5 16.2 V30 C49.5 41.4 41.7 50 32 54.2 C22.3 50 14.5 41.4 14.5 30 V16.2 Z" fill="url(#sBody)" />
+    <g clip-path="url(#sClip)">
+      <rect x="-35" y="0" width="22" height="70" fill="url(#sShine)" transform="rotate(24 32 32)">
+        <animate attributeName="x" values="-35;80" dur="4.2s" repeatCount="indefinite" />
+      </rect>
+    </g>
+    <!-- 3D Lock checkmark -->
+    <path d="M24 31.5 L29.5 37 L41 25.5" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>
